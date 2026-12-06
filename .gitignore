@@ -1,0 +1,13 @@
+node_modules/
+.kiro/collaboration-local/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+.credentials/
+data/
+dist/
+test-results/
+playwright-report/

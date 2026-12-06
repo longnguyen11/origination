@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apply for a personal loan | Nymbus demo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="bar">
+    <span class="logo">Nymbus Demo Bank</span>
+    <a class="who" href="/">Returning customer demo</a>
+  </header>
+  <nav class="tabs" aria-label="Demo pages">
+    <a href="/">Returning customer</a>
+    <a href="/new" aria-current="page">New customer</a>
+    <a href="/safe-to-buy">Safe to Buy</a>
+  </nav>
+
+  <main class="card">
+    <!-- 1. Quote -->
+    <section id="quote" aria-labelledby="quote-h">
+      <h1 id="quote-h">Get your personal loan estimate</h1>
+      <div class="field">
+        <label for="amount">Loan amount ($)</label>
+        <input id="amount" name="amount" type="number" inputmode="numeric" min="1000" max="50000" step="1" value="5000" aria-describedby="amount-err">
+        <p class="field-err" id="amount-err" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="term">Term</label>
+        <select id="term" name="term">
+          <option value="12">12 months</option>
+          <option value="18">18 months</option>
+          <option value="24" selected>24 months</option>
+          <option value="36">36 months</option>
+          <option value="48">48 months</option>
+          <option value="60">60 months</option>
+        </select>
+      </div>
+      <p class="muted">APR (fixed): <strong>12.9%</strong></p>
+      <p class="muted">Estimated monthly payment</p>
+      <p class="big" id="payment" data-testid="monthly-payment" aria-live="polite">$237.47</p>
+      <p class="muted" id="totals"></p>
+      <button class="btn" id="continue" type="button">Continue</button>
+    </section>
+
+    <!-- 2. Details -->
+    <section id="details" hidden aria-labelledby="details-h">
+      <div class="summary" data-testid="summary"></div>
+      <h1 id="details-h">Your details</h1>
+      <p class="muted">Type them in, or import them from your bank. You can change anything afterwards.</p>
+      <div class="choices">
+        <button class="btn secondary" id="manual" type="button">Enter details manually</button>
+        <button class="btn secondary" id="bank" type="button">Import from my bank (mock)</button>
+        <button class="btn secondary" id="plaid" type="button">Import with Plaid (Sandbox)</button>
+        <p class="note" id="plaidNote">Optional. Plaid test login: user_good / pass_good.</p>
+      </div>
+
+      <div id="bankPanel" class="mockbank" hidden>
+        <p><strong>Mock bank</strong>. No sign in needed. Pick what should happen:</p>
+        <button class="btn" type="button" data-scenario="success">Success: share my info</button>
+        <button class="btn secondary" type="button" data-scenario="cancel">Cancel: I changed my mind</button>
+        <button class="btn danger" type="button" data-scenario="fail">Failure: the bank is down</button>
+      </div>
+
+      <div id="banner" class="notice" hidden></div>
+
+      <form id="form" novalidate hidden aria-label="Your details">
+        <div class="field">
+          <label for="firstName">First name</label>
+          <input id="firstName" name="firstName" type="text" autocomplete="given-name" aria-required="true" aria-describedby="firstName-err">
+          <p class="field-err" id="firstName-err" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="lastName">Last name (optional)</label>
+          <input id="lastName" name="lastName" type="text" autocomplete="family-name" aria-describedby="lastName-err">
+          <p class="field-err" id="lastName-err" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" aria-required="true" aria-describedby="email-err">
+          <p class="field-err" id="email-err" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="phone">Phone number</label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel" aria-required="true" aria-describedby="phoneNote phone-err">
+          <p class="note" id="phoneNote" hidden>Your bank did not share a phone number. Please enter one.</p>
+          <p class="field-err" id="phone-err" role="alert"></p>
+        </div>
+
+        <fieldset id="address">
+          <legend>Home address</legend>
+          <div class="note warn" id="addrNotice" hidden>
+            <strong>Please check this address.</strong> <span id="addrNoticeText"></span>
+          </div>
+          <div class="field">
+            <label for="street">Street address</label>
+            <input id="street" name="street" type="text" autocomplete="address-line1" aria-required="true" aria-describedby="street-err">
+            <p class="field-err" id="street-err" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="city">City</label>
+            <input id="city" name="city" type="text" autocomplete="address-level2" aria-required="true" aria-describedby="city-err">
+            <p class="field-err" id="city-err" role="alert"></p>
+          </div>
+          <div class="two">
+            <div class="field">
+              <label for="state">State</label>
+              <input id="state" name="state" type="text" maxlength="2" autocomplete="address-level1" aria-required="true" aria-describedby="state-err">
+              <p class="field-err" id="state-err" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="zip">ZIP code</label>
+              <input id="zip" name="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" aria-required="true" aria-describedby="zip-err">
+              <p class="field-err" id="zip-err" role="alert"></p>
+            </div>
+          </div>
+          <div class="check" id="addrOkWrap" hidden>
+            <input id="addrOk" type="checkbox" aria-describedby="addrOk-err">
+            <label for="addrOk">I have checked this address and it is current</label>
+            <p class="field-err" id="addrOk-err" role="alert"></p>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="annualIncome">Annual income before tax ($)</label>
+          <input id="annualIncome" name="annualIncome" type="text" inputmode="numeric" autocomplete="off" aria-required="true" aria-describedby="annualIncome-err">
+          <p class="field-err" id="annualIncome-err" role="alert"></p>
+        </div>
+        <button class="btn" id="toReview" type="submit">Review application</button>
+      </form>
+    </section>
+
+    <!-- 3. Review -->
+    <section id="review" hidden aria-labelledby="review-h">
+      <div class="summary"></div>
+      <h1 id="review-h">Review your application</h1>
+      <dl id="reviewList"></dl>
+      <button class="btn" id="submit" type="button">Submit application</button>
+      <button class="btn secondary" id="edit" type="button">Edit details</button>
+      <p class="err" id="submitErr" role="alert"></p>
+    </section>
+
+    <!-- 4. Done -->
+    <section id="done" hidden aria-labelledby="done-h">
+      <h1 class="ok" id="done-h">Application received</h1>
+      <p class="muted">Reference number</p>
+      <p class="ref" data-testid="reference" id="ref"></p>
+      <dl id="doneList"></dl>
+      <p class="muted" id="doneNote"></p>
+      <a class="btn secondary" href="/safe-to-buy">Next: see what you can safely spend (Safe to Buy)</a>
+      <button class="btn secondary" id="again" type="button">Start a new application</button>
+    </section>
+  </main>
+
+  <script src="/loan.js"></script>
+  <script src="/applicant.js"></script>
+  <script src="new.js"></script>
+</body>
+</html>

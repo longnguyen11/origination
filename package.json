@@ -1,0 +1,21 @@
+{
+  "name": "origination-returning-customer",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "commonjs",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "start": "npm run build && node server.js",
+    "plaid:live": "node scripts/plaid-live.js",
+    "plaid:link": "node scripts/plaid-link-check.js",
+    "test:unit": "node --test \"tests/unit/**/*.test.js\"",
+    "test:e2e": "playwright test",
+    "test": "npm run test:unit && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
+  }
+}
