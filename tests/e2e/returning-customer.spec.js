@@ -27,7 +27,7 @@ const reviewBtn = (page) => page.getByRole('button', { name: 'Review application
 const submitBtn = (page) => page.getByRole('button', { name: 'Submit application' });
 
 test('payment estimate: $5,000, 24 months, 12.9% APR -> $237.47', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/returning');
   await expect(page.getByTestId('monthly-payment')).toHaveText('$237.47');
   await expect(page.getByText('$5,000', { exact: true })).toBeVisible();
   await expect(page.getByText('24 months')).toBeVisible();
@@ -37,13 +37,13 @@ test('payment estimate: $5,000, 24 months, 12.9% APR -> $237.47', async ({ page 
 
 test('exactly two taps and zero typing from estimate to confirmation', async ({ page, request }) => {
   await instrument(page);
-  await page.goto('/');
+  await page.goto('/returning');
   await expect(page.getByTestId('monthly-payment')).toBeVisible();
   await expect(page.locator('input, textarea, select, [contenteditable]')).toHaveCount(0);
 
   await tap(reviewBtn(page));
   await expect(page.getByRole('heading', { name: 'Review your application' })).toBeVisible();
-  await expect(page.getByText('Jordan Rivera')).toBeVisible();
+  await expect(page.locator('#app').getByText('Jordan Rivera')).toBeVisible();
   await expect(page.getByText('jordan.rivera@example.com')).toBeVisible();
   await expect(page.getByText('482 Maple Street, Apt 3B, Austin, TX 78701')).toBeVisible();
   await expect(page.locator('input, textarea, select, [contenteditable]')).toHaveCount(0);
@@ -66,7 +66,7 @@ test('exactly two taps and zero typing from estimate to confirmation', async ({ 
 
 test('double tap on Submit creates one application', async ({ page, request }) => {
   await instrument(page);
-  await page.goto('/');
+  await page.goto('/returning');
   await tap(reviewBtn(page));
   // Two taps dispatched in the same task, before any response can arrive.
   await submitBtn(page).evaluate((b) => { b.click(); b.click(); });
@@ -88,7 +88,7 @@ test('retry after a lost response returns the original application', async ({ pa
       await route.continue();
     }
   });
-  await page.goto('/');
+  await page.goto('/returning');
   await tap(reviewBtn(page));
   await tap(submitBtn(page));
   await expect(page.getByRole('heading', { name: 'Application received' })).toBeVisible();
@@ -106,7 +106,7 @@ test('tap targets are at least 44px on every screen', async ({ page }) => {
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(vw); // fully on screen, no sideways scroll
   };
-  await page.goto('/');
+  await page.goto('/returning');
   await check(reviewBtn(page));
   await tap(reviewBtn(page));
   await check(submitBtn(page));
@@ -114,7 +114,7 @@ test('tap targets are at least 44px on every screen', async ({ page }) => {
 
 test('failed save shows an error, saves nothing, and the customer can retry', async ({ page, request }) => {
   await request.post('/api/test/fail-saves?n=3'); // first tap fails on all 3 client attempts
-  await page.goto('/');
+  await page.goto('/returning');
   await tap(reviewBtn(page));
   await tap(submitBtn(page));
   await expect(page.getByRole('alert')).toContainText('Nothing was submitted');
@@ -133,7 +133,7 @@ test('failed save shows an error, saves nothing, and the customer can retry', as
 });
 
 test('refresh and revisit show the existing confirmation, no second application', async ({ page, request }) => {
-  await page.goto('/');
+  await page.goto('/returning');
   await tap(reviewBtn(page));
   await tap(submitBtn(page));
   const ref = await page.getByTestId('reference').textContent();
@@ -144,7 +144,7 @@ test('refresh and revisit show the existing confirmation, no second application'
 
   // Wipe browser storage (new key) and revisit: the server still blocks a second one.
   await page.evaluate(() => sessionStorage.clear());
-  await page.goto('/');
+  await page.goto('/returning');
   await expect(page.getByTestId('reference')).toHaveText(ref);
   await expect(reviewBtn(page)).toHaveCount(0);
 

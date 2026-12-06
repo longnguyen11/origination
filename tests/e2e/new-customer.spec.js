@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { openDemoBank } = require('./helpers');
 const fs = require('node:fs');
 const { estimate } = require('../../lib/loan');
 
@@ -61,10 +62,12 @@ test('amount and term are editable and the estimate follows', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Get your personal loan estimate' })).toBeVisible();
 });
 
-test('picking manual entry focuses First name and scrolls it into view', async ({ page }) => {
+test('the details form opens with every field visible and First name focused and in view', async ({ page }) => {
   await toDetails(page);
-  await expect(page.locator('#form')).toBeHidden();
-  await tap(page.getByRole('button', { name: 'Enter details manually' }));
+  await expect(page.locator('#form')).toBeVisible();
+  for (const l of [first(page), last(page), email(page), phone(page), street(page), page.getByLabel('City'), page.getByLabel('State'),
+    page.getByLabel('ZIP code'), page.getByLabel('Annual income before tax ($)')]) await expect(l).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enter details manually' })).toHaveCount(0);
   await expect(first(page)).toBeFocused();
   await expect.poll(async () => {
     const box = await first(page).boundingBox();
@@ -77,13 +80,12 @@ test('picking manual entry focuses First name and scrolls it into view', async (
 
 test('manual entry with no last name can be reviewed and submitted', async ({ page, request }) => {
   await toDetails(page, { amount: 8000, term: 36 });
-  await tap(page.getByRole('button', { name: 'Enter details manually' }));
   await first(page).fill('Cher');
   await fillRest(page);
   await tap(page.getByRole('button', { name: 'Review application' }));
   await expect(page.getByRole('heading', { name: 'Review your application' })).toBeVisible();
   await expect(page.locator('#reviewList')).toContainText('Cher');
-  await expect(page.locator('#reviewList')).toContainText('$8,000');
+  await expect(page.locator('#loanList')).toContainText('$8,000');
   await tap(page.getByRole('button', { name: 'Submit application' }));
   await expect(page.getByRole('heading', { name: 'Application received' })).toBeVisible();
   await expect(page.getByTestId('reference')).toHaveText(/^NYM-[0-9A-F]{8}$/);
@@ -98,7 +100,6 @@ test('manual entry with no last name can be reviewed and submitted', async ({ pa
 
 test('empty form shows errors and focuses the first problem', async ({ page }) => {
   await toDetails(page);
-  await tap(page.getByRole('button', { name: 'Enter details manually' }));
   await tap(page.getByRole('button', { name: 'Review application' }));
   await expect(page.getByRole('alert').filter({ hasText: 'Enter your first name.' })).toBeVisible();
   await expect(first(page)).toBeFocused();
@@ -107,11 +108,10 @@ test('empty form shows errors and focuses the first problem', async ({ page }) =
 
 test('mock bank success: stale address flagged, no phone, typed values kept, then correct and submit', async ({ page, request }) => {
   await toDetails(page, { amount: 12000, term: 36 });
-  await tap(page.getByRole('button', { name: 'Enter details manually' }));
   await first(page).fill('Sam'); // typed before the import
   await email(page).fill('sam@example.com');
 
-  await tap(page.getByRole('button', { name: 'Import from my bank (mock)' }));
+  await openDemoBank(page);
   await tap(page.getByRole('button', { name: /^Success/ }));
 
   await expect(first(page)).toHaveValue('Sam'); // typed value kept
@@ -166,13 +166,12 @@ for (const [name, button, message] of [
     expect(before).toContain('$12,000');
     expect(before).toContain('36 months');
 
-    await tap(page.getByRole('button', { name: 'Enter details manually' }));
     await first(page).fill('Sam');
     await last(page).fill('Lee');
     await email(page).fill('sam@example.com');
     await street(page).fill('9 Pine Ave');
 
-    await tap(page.getByRole('button', { name: 'Import from my bank (mock)' }));
+    await openDemoBank(page);
     await tap(page.getByRole('button', { name: button }));
     await expect(page.locator('#banner')).toContainText(message);
     await expect(page.locator('#bankPanel')).toBeHidden();
@@ -197,10 +196,10 @@ for (const [name, button, message] of [
 
 test('after a mock failure the customer can try the import again and succeed', async ({ page }) => {
   await toDetails(page);
-  await tap(page.getByRole('button', { name: 'Import from my bank (mock)' }));
+  await openDemoBank(page);
   await tap(page.getByRole('button', { name: /^Failure/ }));
   await expect(page.locator('#banner')).toContainText('mock failure');
-  await tap(page.getByRole('button', { name: 'Import from my bank (mock)' }));
+  await openDemoBank(page);
   await tap(page.getByRole('button', { name: /^Success/ }));
   await expect(first(page)).toHaveValue('Alex');
   await expect(page.locator('#addrNotice')).toBeVisible();
@@ -208,7 +207,6 @@ test('after a mock failure the customer can try the import again and succeed', a
 
 test('edit details from review keeps every value', async ({ page }) => {
   await toDetails(page);
-  await tap(page.getByRole('button', { name: 'Enter details manually' }));
   await first(page).fill('Sam');
   await fillRest(page);
   await tap(page.getByRole('button', { name: 'Review application' }));
@@ -219,7 +217,6 @@ test('edit details from review keeps every value', async ({ page }) => {
 
 test('double tap on submit and a refresh create only one new application', async ({ page, request }) => {
   await toDetails(page);
-  await tap(page.getByRole('button', { name: 'Enter details manually' }));
   await first(page).fill('Sam');
   await fillRest(page);
   await tap(page.getByRole('button', { name: 'Review application' }));
@@ -235,7 +232,6 @@ test('double tap on submit and a refresh create only one new application', async
 test('failed save for a new customer: error, nothing saved, retry works', async ({ page, request }) => {
   await request.post('/api/test/fail-saves?n=3');
   await toDetails(page);
-  await tap(page.getByRole('button', { name: 'Enter details manually' }));
   await first(page).fill('Sam');
   await fillRest(page);
   await tap(page.getByRole('button', { name: 'Review application' }));
@@ -267,9 +263,8 @@ test('new customer inputs and buttons are at least 44px tall', async ({ page }) 
     expect((await l.boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
   await tap(page.getByRole('button', { name: 'Continue' }));
-  await tap(page.getByRole('button', { name: 'Enter details manually' }));
   for (const l of [first(page), last(page), email(page), phone(page), street(page), page.getByRole('button', { name: 'Review application' }),
-    page.getByRole('button', { name: 'Import from my bank (mock)' })]) {
+    page.getByRole('button', { name: 'Import with Plaid' }), page.getByRole('button', { name: 'More import options' })]) {
     expect((await l.boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
 });

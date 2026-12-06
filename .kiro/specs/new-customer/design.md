@@ -72,3 +72,6 @@ Only `PLAID_ENV=sandbox` is accepted. Blank values and the placeholder text coun
 - Unit: applicant and mock bank (5); Plaid config, env loader, mapping, fake Plaid server integration, errors, bad tokens, no credentials, no secrets in browser files (12).
 - Browser (both profiles): new customer 13 tests, Plaid 12 tests. The configured-Plaid paths use a stubbed Link script and stubbed `/api/plaid/*` answers. No real Plaid traffic.
 - Live Plaid: not run. See `tasks.md`.
+
+## Update: details step layout
+`#details` is `.details-grid`: `.quote-card` (the `.summary` and "Edit quote") and `.form-card` (choices, mock panel, banner, form). Desktop: columns `minmax(0,680px) 300px`, quote card sticky. Phone: one column, quote first. `.pair` wraps First/Last and Email/Phone, two columns above 760px. Plaid-off copy is set in `public/new.js` (`#plaidNote` and the unavailable banner).

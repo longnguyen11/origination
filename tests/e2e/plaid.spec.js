@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { openDemoBank } = require('./helpers');
 const { estimate } = require('../../lib/loan');
 
 // The e2e server runs with NO Plaid keys. Tests of the "configured" paths stub Plaid Link's
@@ -40,7 +41,7 @@ const first = (page) => page.getByLabel('First name', { exact: true });
 const email = (page) => page.getByLabel('Email');
 const street = (page) => page.getByLabel('Street address');
 const summary = (page) => page.locator('#details .summary');
-const plaidBtn = (page) => page.getByRole('button', { name: 'Import with Plaid (Sandbox)' });
+const plaidBtn = (page) => page.getByRole('button', { name: 'Import with Plaid' });
 
 // Quote 12,000 / 36 months, then a draft the customer has already typed.
 async function draft(page) {
@@ -48,7 +49,6 @@ async function draft(page) {
   await page.getByLabel('Loan amount ($)').fill('12000');
   await page.getByLabel('Term').selectOption('36');
   await tap(page.getByRole('button', { name: 'Continue' }));
-  await tap(page.getByRole('button', { name: 'Enter details manually' }));
   await first(page).fill('Sam');
   await email(page).fill('sam@example.com');
   await street(page).fill('9 Pine Ave');
@@ -75,7 +75,7 @@ test.describe('no Plaid credentials (real server)', () => {
     expect(await (await request.get('/api/plaid/status')).json()).toEqual({ enabled: false, env: 'sandbox' });
     await page.goto('/new');
     await tap(page.getByRole('button', { name: 'Continue' }));
-    await expect(page.locator('#plaidNote')).toContainText('Not set up on this server');
+    await expect(page.locator('#plaidNote')).toContainText('not available in this demo right now');
   });
 
   test('Plaid choice shows a message and keeps the draft and quote; Link script is never loaded', async ({ page, request }) => {
@@ -83,7 +83,7 @@ test.describe('no Plaid credentials (real server)', () => {
     await page.route(LINK_SRC, (route) => { linkRequested = true; route.abort(); });
     const before = await draft(page);
     await tap(plaidBtn(page));
-    await expect(page.locator('#banner')).toContainText('not set up on this server');
+    await expect(page.locator('#banner')).toContainText('not available in this demo right now');
     await expect(plaidBtn(page)).toBeEnabled();
     expect(linkRequested).toBe(false);
     await expectPreserved(page, request, before);
@@ -92,23 +92,30 @@ test.describe('no Plaid credentials (real server)', () => {
   test('manual entry and the mock import still work with no credentials', async ({ page }) => {
     await page.goto('/new');
     await tap(page.getByRole('button', { name: 'Continue' }));
-    await tap(page.getByRole('button', { name: 'Enter details manually' }));
     await expect(first(page)).toBeFocused();
-    await tap(page.getByRole('button', { name: 'Import from my bank (mock)' }));
+    await openDemoBank(page);
     await tap(page.getByRole('button', { name: /^Success/ }));
     await expect(first(page)).toHaveValue('Alex');
     await expect(page.locator('#addrNotice')).toContainText('March 2019');
-    await expect(page.locator('#banner')).toContainText('Imported from your bank (mock)');
+    await expect(page.locator('#banner')).toContainText('Imported from your demo bank');
   });
 
-  test('Plaid is its own choice, separate from manual and the mock', async ({ page }) => {
+  test('Plaid is its own small button; the demo bank is a separate item in the menu, and the menu says Plaid is unavailable', async ({ page }) => {
     await page.goto('/new');
     await tap(page.getByRole('button', { name: 'Continue' }));
-    for (const name of ['Enter details manually', 'Import from my bank (mock)', 'Import with Plaid (Sandbox)']) {
+    for (const name of ['Import with Plaid', 'More import options']) {
       const b = page.getByRole('button', { name });
       await expect(b).toBeVisible();
       expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
+    await expect(page.getByRole('button', { name: 'Use demo bank' })).toBeHidden();
+    await tap(page.getByRole('button', { name: 'More import options' }));
+    await expect(page.getByRole('button', { name: 'More import options' })).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('button', { name: 'Use demo bank' })).toBeVisible();
+    await expect(page.locator('#plaidNote')).toBeVisible();
+    await expect(page.locator('#plaidNote')).toContainText('not available in this demo right now');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Use demo bank' })).toBeHidden();
   });
 });
 

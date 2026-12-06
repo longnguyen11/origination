@@ -42,9 +42,8 @@ async function main() {
     const quote = async () => (await page.locator('#details .summary').first().innerText()).replace(/Edit quote/, '').replace(/\s+/g, ' ').trim();
     await page.getByRole('button', { name: 'Continue' }).click();
     const quoteBefore = await quote();
-    await page.getByRole('button', { name: 'Enter details manually' }).click();
     await page.getByLabel('First name', { exact: true }).fill('Sam'); // a typed value that must survive
-    await page.getByRole('button', { name: 'Import with Plaid (Sandbox)' }).click();
+    await page.getByRole('button', { name: 'Import with Plaid' }).click();
 
     await page.waitForSelector('iframe[id^="plaid-link-iframe"]', { timeout: 30000 });
     check('Plaid Link window opened', true);

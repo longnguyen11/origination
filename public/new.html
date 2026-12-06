@@ -7,85 +7,103 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="bar">
-    <span class="logo">Nymbus Demo Bank</span>
-    <a class="who" href="/">Returning customer demo</a>
-  </header>
-  <nav class="tabs" aria-label="Demo pages">
-    <a href="/">Returning customer</a>
-    <a href="/new" aria-current="page">New customer</a>
-    <a href="/safe-to-buy">Safe to Buy</a>
-  </nav>
-
-  <main class="card">
+  <div class="home">
+    <aside class="side" id="side" data-current="loan" aria-label="Signed-in customer"></aside>
+    <script src="shell.js"></script>
+    <main class="home-main">
+      <header class="hero">
+        <div class="hero-in">
+          <a class="back" href="/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Account</a>
+          <h1>Personal loan</h1>
+          <p>New customer application</p>
+        </div>
+      </header>
+      <div class="page">
     <!-- 1. Quote -->
     <section id="quote" aria-labelledby="quote-h">
-      <h1 id="quote-h">Get your personal loan estimate</h1>
-      <div class="field">
-        <label for="amount">Loan amount ($)</label>
-        <input id="amount" name="amount" type="number" inputmode="numeric" min="1000" max="50000" step="1" value="5000" aria-describedby="amount-err">
-        <p class="field-err" id="amount-err" role="alert"></p>
+      <div class="loan-grid">
+        <div class="card terms">
+          <h2 id="quote-h">Get your personal loan estimate</h2>
+          <div class="field">
+            <label for="amount">Loan amount ($)</label>
+            <input id="amount" name="amount" type="number" inputmode="numeric" min="1000" max="50000" step="1" value="5000" aria-describedby="amount-err">
+            <p class="field-err" id="amount-err" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="term">Term</label>
+            <select id="term" name="term">
+              <option value="12">12 months</option>
+              <option value="18">18 months</option>
+              <option value="24" selected>24 months</option>
+              <option value="36">36 months</option>
+              <option value="48">48 months</option>
+              <option value="60">60 months</option>
+            </select>
+          </div>
+          <p class="muted">APR (fixed): <strong>12.9%</strong></p>
+        </div>
+        <div class="card pay">
+          <p class="muted">Estimated monthly payment</p>
+          <p class="big" id="payment" data-testid="monthly-payment" aria-live="polite">$237.47</p>
+          <p class="muted" id="totals"></p>
+          <button class="btn" id="continue" type="button">Continue</button>
+        </div>
       </div>
-      <div class="field">
-        <label for="term">Term</label>
-        <select id="term" name="term">
-          <option value="12">12 months</option>
-          <option value="18">18 months</option>
-          <option value="24" selected>24 months</option>
-          <option value="36">36 months</option>
-          <option value="48">48 months</option>
-          <option value="60">60 months</option>
-        </select>
-      </div>
-      <p class="muted">APR (fixed): <strong>12.9%</strong></p>
-      <p class="muted">Estimated monthly payment</p>
-      <p class="big" id="payment" data-testid="monthly-payment" aria-live="polite">$237.47</p>
-      <p class="muted" id="totals"></p>
-      <button class="btn" id="continue" type="button">Continue</button>
     </section>
-
-    <!-- 2. Details -->
-    <section id="details" hidden aria-labelledby="details-h">
-      <div class="summary" data-testid="summary"></div>
-      <h1 id="details-h">Your details</h1>
-      <p class="muted">Type them in, or import them from your bank. You can change anything afterwards.</p>
-      <div class="choices">
-        <button class="btn secondary" id="manual" type="button">Enter details manually</button>
-        <button class="btn secondary" id="bank" type="button">Import from my bank (mock)</button>
-        <button class="btn secondary" id="plaid" type="button">Import with Plaid (Sandbox)</button>
-        <p class="note" id="plaidNote">Optional. Plaid test login: user_good / pass_good.</p>
-      </div>
-
-      <div id="bankPanel" class="mockbank" hidden>
-        <p><strong>Mock bank</strong>. No sign in needed. Pick what should happen:</p>
-        <button class="btn" type="button" data-scenario="success">Success: share my info</button>
-        <button class="btn secondary" type="button" data-scenario="cancel">Cancel: I changed my mind</button>
-        <button class="btn danger" type="button" data-scenario="fail">Failure: the bank is down</button>
-      </div>
-
-      <div id="banner" class="notice" hidden></div>
-
-      <form id="form" novalidate hidden aria-label="Your details">
-        <div class="field">
-          <label for="firstName">First name</label>
-          <input id="firstName" name="firstName" type="text" autocomplete="given-name" aria-required="true" aria-describedby="firstName-err">
-          <p class="field-err" id="firstName-err" role="alert"></p>
+    <!-- 2. Details: the whole form is open as soon as this step shows, First name focused -->
+    <section id="details" class="details-grid" hidden aria-labelledby="details-h">
+      <aside class="card quote-card" aria-label="Your quote">
+        <h2>Your quote</h2>
+        <div class="summary" data-testid="summary"></div>
+      </aside>
+      <div class="card form-card">
+        <div class="form-head">
+          <h2 id="details-h">Your details</h2>
+          <div class="import-actions">
+            <button class="btn-sm" id="plaid" type="button" aria-describedby="plaidNote">Import with Plaid</button>
+            <button class="btn-sm icon" id="importMenuBtn" type="button" aria-label="More import options" aria-haspopup="true" aria-expanded="false" aria-controls="importMenu"><span aria-hidden="true">&#8943;</span></button>
+            <div class="menu" id="importMenu" hidden>
+              <p class="note" id="plaidNote">Plaid is optional. Sandbox test login: user_good / pass_good.</p>
+              <button class="menu-item" id="bank" type="button">Use demo bank</button>
+            </div>
+          </div>
         </div>
-        <div class="field">
-          <label for="lastName">Last name (optional)</label>
-          <input id="lastName" name="lastName" type="text" autocomplete="family-name" aria-describedby="lastName-err">
-          <p class="field-err" id="lastName-err" role="alert"></p>
+        <p class="muted">Type your details, or import them. You can change anything afterwards.</p>
+
+        <div id="bankPanel" class="mockbank" hidden>
+          <p><strong>Demo bank</strong>. No sign in needed. Pick what should happen:</p>
+          <button class="btn" type="button" data-scenario="success">Success: share my info</button>
+          <button class="btn secondary" type="button" data-scenario="cancel">Cancel: I changed my mind</button>
+          <button class="btn danger" type="button" data-scenario="fail">Failure: the bank is down</button>
         </div>
-        <div class="field">
-          <label for="email">Email</label>
-          <input id="email" name="email" type="email" autocomplete="email" aria-required="true" aria-describedby="email-err">
-          <p class="field-err" id="email-err" role="alert"></p>
+
+        <div id="banner" class="notice" hidden></div>
+
+        <form id="form" novalidate autocomplete="on" aria-label="Your details">
+        <div class="pair">
+          <div class="field">
+            <label for="firstName">First name</label>
+            <input id="firstName" name="firstName" type="text" autocomplete="given-name" aria-required="true" aria-describedby="firstName-err">
+            <p class="field-err" id="firstName-err" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="lastName">Last name (optional)</label>
+            <input id="lastName" name="lastName" type="text" autocomplete="family-name" aria-describedby="lastName-err">
+            <p class="field-err" id="lastName-err" role="alert"></p>
+          </div>
         </div>
-        <div class="field">
-          <label for="phone">Phone number</label>
-          <input id="phone" name="phone" type="tel" autocomplete="tel" aria-required="true" aria-describedby="phoneNote phone-err">
-          <p class="note" id="phoneNote" hidden>Your bank did not share a phone number. Please enter one.</p>
-          <p class="field-err" id="phone-err" role="alert"></p>
+        <div class="pair">
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" aria-required="true" aria-describedby="email-err">
+            <p class="field-err" id="email-err" role="alert"></p>
+          </div>
+          <div class="field">
+            <label for="phone">Phone number</label>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" aria-required="true" aria-describedby="phoneNote phone-err">
+            <p class="note" id="phoneNote" hidden>Your bank did not share a phone number. Please enter one.</p>
+            <p class="field-err" id="phone-err" role="alert"></p>
+          </div>
         </div>
 
         <fieldset id="address">
@@ -129,29 +147,45 @@
         </div>
         <button class="btn" id="toReview" type="submit">Review application</button>
       </form>
+      </div>
     </section>
-
     <!-- 3. Review -->
     <section id="review" hidden aria-labelledby="review-h">
-      <div class="summary"></div>
-      <h1 id="review-h">Review your application</h1>
-      <dl id="reviewList"></dl>
-      <button class="btn" id="submit" type="button">Submit application</button>
-      <button class="btn secondary" id="edit" type="button">Edit details</button>
-      <p class="err" id="submitErr" role="alert"></p>
+      <h2 class="sec-title" id="review-h">Review your application</h2>
+      <div class="loan-grid">
+        <div class="card terms" role="group" aria-labelledby="ap-h">
+          <h2 id="ap-h">Applicant details</h2>
+          <dl id="reviewList"></dl>
+          <button class="btn secondary" id="edit" type="button">Edit details</button>
+        </div>
+        <div class="card loansum" role="group" aria-labelledby="ls-h">
+          <h2 id="ls-h">Loan summary</h2>
+          <dl id="loanList"></dl>
+          <button class="btn" id="submit" type="button">Submit application</button>
+          <p class="err" id="submitErr" role="alert"></p>
+        </div>
+      </div>
     </section>
-
     <!-- 4. Done -->
     <section id="done" hidden aria-labelledby="done-h">
-      <h1 class="ok" id="done-h">Application received</h1>
-      <p class="muted">Reference number</p>
-      <p class="ref" data-testid="reference" id="ref"></p>
-      <dl id="doneList"></dl>
-      <p class="muted" id="doneNote"></p>
-      <a class="btn secondary" href="/safe-to-buy">Next: see what you can safely spend (Safe to Buy)</a>
-      <button class="btn secondary" id="again" type="button">Start a new application</button>
-    </section>
-  </main>
+      <div class="success">
+        <span class="tick" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg></span>
+        <div>
+          <h2 id="done-h">Application received</h2>
+          <p>Reference number</p>
+          <p class="ref" data-testid="reference" id="ref"></p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <dl id="doneList"></dl>
+        <p class="muted" id="doneNote"></p>
+        <a class="btn secondary" href="/safe-to-buy">Next: see what you can safely spend (Safe to Buy)</a>
+        <a class="btn secondary" href="/">Back to account</a>
+        <button class="btn secondary" id="again" type="button">Start a new application</button>
+      </div>
+    </section>      </div>
+    </main>
+  </div>
 
   <script src="/loan.js"></script>
   <script src="/applicant.js"></script>

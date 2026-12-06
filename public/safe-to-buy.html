@@ -7,84 +7,93 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="bar">
-    <span class="logo">Nymbus Demo Bank</span>
-    <span class="who">Shared demo account</span>
-  </header>
-  <nav class="tabs" aria-label="Demo pages">
-    <a href="/">Returning customer</a>
-    <a href="/new">New customer</a>
-    <a href="/safe-to-buy" aria-current="page">Safe to Buy</a>
-  </nav>
-
-  <main class="card wide">
-    <h1>Safe to Buy</h1>
-    <p class="lead">Decide how much you can spend today while your emergency savings goal stays in view.</p>
-
+  <div class="home">
+    <aside class="side" id="side" data-current="safe" aria-label="Signed-in customer"></aside>
+    <script src="shell.js"></script>
+    <main class="home-main">
+      <header class="hero">
+        <div class="hero-in">
+          <a class="back" href="/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Account</a>
+          <h1>Safe to Buy</h1>
+          <p>Decide how much you can spend today while your emergency savings goal stays in view.</p>
+        </div>
+      </header>
+      <div class="page">
     <div id="loadErr" class="notice error" role="alert" hidden>
       We could not load your balance. <button class="link" id="retry" type="button">Try again</button>
     </div>
 
-    <div id="app" hidden>
-      <section class="panel" aria-labelledby="acct-h">
-        <h2 id="acct-h">Your savings</h2>
-        <div class="stat-line"><span id="acctName">Savings balance</span><strong id="balance" data-testid="balance"></strong></div>
-        <div class="field">
-          <label for="goal">Emergency savings goal ($)</label>
-          <input id="goal" type="number" inputmode="decimal" min="0" max="1000000" step="1" aria-describedby="goal-err">
-          <p class="field-err" id="goal-err" role="alert"></p>
-        </div>
-        <div class="stat-line"><span>Spending room (balance minus goal, never below $0)</span><strong id="room" data-testid="room"></strong></div>
-      </section>
+    <div id="app" class="stb-grid" hidden>
+      <!-- Mobile order: controls, chart, breakdown, assumptions. Desktop: controls and breakdown left, chart right. -->
+      <div class="card stb-controls">
+        <section class="panel" aria-labelledby="acct-h">
+          <h2 id="acct-h">Your savings</h2>
+          <div class="stat-line"><span id="acctName">Savings balance</span><strong id="balance" data-testid="balance"></strong></div>
+          <div class="field">
+            <label for="goal">Emergency savings goal ($)</label>
+            <input id="goal" type="number" inputmode="decimal" min="0" max="1000000" step="1" aria-describedby="goal-err">
+            <p class="field-err" id="goal-err" role="alert"></p>
+          </div>
+          <div class="stat-line"><span>Spending room (balance minus goal, never below $0)</span><strong id="room" data-testid="room"></strong></div>
+        </section>
 
-      <section class="panel sliderbox" aria-labelledby="buy-h">
-        <h2 id="buy-h">What do you want to buy today?</h2>
-        <div class="sliderhead">
-          <label for="purchase">Purchase amount</label>
-          <output id="purchaseOut" for="purchase" data-testid="purchase-out"></output>
-        </div>
-        <input id="purchase" type="range" min="0" max="10000" step="50" value="3000">
-        <div class="scale"><span>$0</span><span>$10,000</span></div>
-        <div class="roombar" aria-hidden="true"><span id="roomFill"></span></div>
-        <p class="legend-note">Green: fits in your spending room. Orange: needs the card.</p>
-      </section>
+        <section class="panel sliderbox" aria-labelledby="buy-h">
+          <h2 id="buy-h">What do you want to buy today?</h2>
+          <div class="sliderhead">
+            <label for="purchase">Purchase amount</label>
+            <output id="purchaseOut" for="purchase" data-testid="purchase-out"></output>
+          </div>
+          <input id="purchase" type="range" min="0" max="10000" step="50" value="3000">
+          <div class="scale"><span>$0</span><span>$10,000</span></div>
+          <div class="roombar" aria-hidden="true"><span id="roomFill"></span></div>
+          <p class="legend-note">Green: fits in your spending room. Orange: needs the card.</p>
+        </section>
+      </div>
 
-      <section class="panel" aria-labelledby="sum-h">
-        <h2 id="sum-h">What this means</h2>
-        <div class="verdict" id="summary" data-testid="summary" aria-live="polite"></div>
-      </section>
+      <div class="card stb-chart">
+        <section class="panel" aria-labelledby="chart-h">
+          <h2 id="chart-h">Your savings over time</h2>
+          <div class="seg" role="group" aria-label="Time view">
+            <button type="button" data-years="10" aria-pressed="true">10 years</button>
+            <button type="button" data-years="25" aria-pressed="false">25 years</button>
+            <button type="button" data-years="50" aria-pressed="false">50 years</button>
+          </div>
+          <div class="key" aria-hidden="true">
+            <span><svg viewBox="0 0 34 12"><line x1="0" y1="6" x2="34" y2="6" stroke="#0b5cff" stroke-width="4"/></svg>Cash only</span>
+            <span><svg viewBox="0 0 34 12"><line x1="0" y1="6" x2="34" y2="6" stroke="#c2410c" stroke-width="4" stroke-dasharray="7 5"/></svg>Cash + card</span>
+            <span><svg viewBox="0 0 34 12"><line x1="0" y1="6" x2="34" y2="6" stroke="#2e7d32" stroke-width="2" stroke-dasharray="2 4"/></svg>Your goal</span>
+          </div>
+          <div class="chartwrap" id="chart" data-testid="chart"></div>
+          <details>
+            <summary>Show the numbers by year</summary>
+            <table class="cmp" id="yearTable"></table>
+          </details>
+        </section>
+      </div>
 
-      <section class="panel" aria-labelledby="chart-h">
-        <h2 id="chart-h">Your savings over time</h2>
-        <div class="seg" role="group" aria-label="Time view">
-          <button type="button" data-years="10" aria-pressed="true">10 years</button>
-          <button type="button" data-years="25" aria-pressed="false">25 years</button>
-          <button type="button" data-years="50" aria-pressed="false">50 years</button>
-        </div>
-        <div class="key" aria-hidden="true">
-          <span><svg viewBox="0 0 34 12"><line x1="0" y1="6" x2="34" y2="6" stroke="#0b5cff" stroke-width="4"/></svg>Cash only</span>
-          <span><svg viewBox="0 0 34 12"><line x1="0" y1="6" x2="34" y2="6" stroke="#c2410c" stroke-width="4" stroke-dasharray="7 5"/></svg>Cash + card</span>
-          <span><svg viewBox="0 0 34 12"><line x1="0" y1="6" x2="34" y2="6" stroke="#2e7d32" stroke-width="2" stroke-dasharray="2 4"/></svg>Your goal</span>
-        </div>
-        <div class="chartwrap" id="chart" data-testid="chart"></div>
-        <details>
-          <summary>Show the numbers by year</summary>
-          <table class="cmp" id="yearTable"></table>
-        </details>
-      </section>
+      <div class="card stb-breakdown">
+        <section class="panel" aria-labelledby="sum-h">
+          <h2 id="sum-h">What this means</h2>
+          <div class="verdict" id="summary" data-testid="summary" aria-live="polite"></div>
+        </section>
 
-      <section class="panel" aria-labelledby="cmp-h">
-        <h2 id="cmp-h">Compare the two choices</h2>
-        <table class="cmp" id="cmp"></table>
-        <div class="gap" id="gap" data-testid="gap" aria-live="polite"></div>
-      </section>
+        <section class="panel" aria-labelledby="cmp-h">
+          <h2 id="cmp-h">Compare the two choices</h2>
+          <table class="cmp" id="cmp"></table>
+          <div class="gap" id="gap" data-testid="gap" aria-live="polite"></div>
+        </section>
+      </div>
 
-      <section class="panel" aria-labelledby="as-h">
-        <h2 id="as-h">Assumptions</h2>
-        <ul class="assume" id="assumptions"></ul>
-      </section>
+      <div class="card stb-assume">
+        <section class="panel" aria-labelledby="as-h">
+          <h2 id="as-h">Assumptions</h2>
+          <ul class="assume" id="assumptions"></ul>
+        </section>
+      </div>
     </div>
-  </main>
+      </div>
+    </main>
+  </div>
 
   <script src="/safe.js"></script>
   <script src="safe-to-buy.js"></script>

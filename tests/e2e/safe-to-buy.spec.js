@@ -187,7 +187,7 @@ test('layout: no sideways scroll, chart fits, controls are at least 44px', async
     expect(m.svg).toBeGreaterThan(250);
   }
   for (const loc of [slider(page), goal(page), page.getByRole('button', { name: '10 years' }), page.getByRole('button', { name: '25 years' }),
-    page.getByRole('button', { name: '50 years' }), page.getByRole('link', { name: 'Safe to Buy' })]) {
+    page.getByRole('button', { name: '50 years' }), page.getByRole('link', { name: 'Account' })]) {
     expect((await loc.boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
   // Table stays inside the screen.
@@ -216,34 +216,27 @@ test('slider works with the keyboard and by touch or mouse', async ({ page }) =>
   await expect(tid(page, 'purchase-out')).toHaveText(fmt(v));
 });
 
-test('the three nav links fit on one row and the goal label sits on the chart', async ({ page }) => {
+test('the goal label sits on the chart and the Account back link works', async ({ page }) => {
   await open(page);
-  const ys = [];
-  for (const name of ['Returning customer', 'New customer', 'Safe to Buy']) {
-    const box = await page.getByRole('navigation', { name: 'Demo pages' }).getByRole('link', { name }).boundingBox();
-    ys.push(Math.round(box.y));
-    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
-  }
-  expect(new Set(ys).size).toBe(1);
   const label = await page.locator('#chart svg text', { hasText: 'Goal $5k' }).boundingBox();
   const svg = await page.locator('#chart svg').boundingBox();
   expect(label.x).toBeGreaterThanOrEqual(svg.x);
   expect(label.x + label.width).toBeLessThanOrEqual(svg.x + svg.width);
+  await tap(page.getByRole('link', { name: 'Account' }));
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId('home-balance')).toHaveText('$7,000');
 });
 
-test('every demo page links to Safe to Buy', async ({ page }) => {
-  for (const url of ['/', '/new']) {
-    await page.goto(url);
-    await tap(page.getByRole('navigation', { name: 'Demo pages' }).getByRole('link', { name: 'Safe to Buy' }));
-    await expect(page).toHaveURL(/\/safe-to-buy$/);
-    await expect(page.getByRole('heading', { name: 'Safe to Buy' })).toBeVisible();
-  }
-  await expect(page.getByRole('navigation', { name: 'Demo pages' }).getByRole('link', { name: 'Safe to Buy' })).toHaveAttribute('aria-current', 'page');
+test('Safe to Buy opens from the account home and by direct URL', async ({ page }) => {
+  await page.goto('/');
+  await tap(page.getByTestId('action-safe'));
+  await expect(page).toHaveURL(/\/safe-to-buy$/);
+  await expect(page.getByRole('heading', { name: 'Safe to Buy' })).toBeVisible();
+  await expect(tid(page, 'balance')).toHaveText('$7,000');
 });
-
 test('the returning confirmation links to Safe to Buy', async ({ page, request }) => {
   await request.post('/api/test/reset');
-  await page.goto('/');
+  await page.goto('/returning');
   await tap(page.getByRole('button', { name: 'Review application' }));
   await tap(page.getByRole('button', { name: 'Submit application' }));
   await expect(page.getByRole('heading', { name: 'Application received' })).toBeVisible();
@@ -256,7 +249,6 @@ test('the new customer confirmation links to Safe to Buy', async ({ page, reques
   await request.post('/api/test/reset');
   await page.goto('/new');
   await tap(page.getByRole('button', { name: 'Continue' }));
-  await tap(page.getByRole('button', { name: 'Enter details manually' }));
   await page.getByLabel('First name', { exact: true }).fill('Sam');
   await page.getByLabel('Email').fill('sam@example.com');
   await page.getByLabel('Phone number').fill('(512) 555-0100');

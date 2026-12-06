@@ -62,3 +62,18 @@ Real bank connections, real address verification, identity checks, underwriting.
 8. IF Plaid is not configured, the script cannot load, link token creation fails, the customer cancels, Link reports an error, or the exchange fails THEN the draft, loan amount, term and payment estimate SHALL stay unchanged and a clear message SHALL be shown. The customer can retry, use the mock, or enter details manually.
 9. Setup instructions and an example config with placeholders SHALL be provided. Real keys SHALL be git-ignored. Placeholder values SHALL count as not configured.
 10. Live Sandbox verification SHALL be reported as pending unless valid Sandbox keys were already configured for this project.
+
+## Update: account home
+The Personal Loan card on the home page / opens /new. /new also works as a direct URL. The page has the shared indigo title area and an Account back link, and its review step shows applicant details and the loan summary as separate cards. See .kiro/specs/account-home/.
+
+## Update: details step layout (N8)
+- N8.1 On desktop (above 760px) the details form is a card no wider than 680px, with the quote in its own smaller card beside it (300px, stays in view). On a phone the quote card is above the form, in one column.
+- N8.2 On desktop, First name and Last name sit side by side, and Email and Phone sit side by side. Street, city, state/zip and income keep their own rows. On a phone every field is in one column.
+- N8.3 The three choices (manual, mock bank, Plaid) stay. On desktop they sit in one row. Manual entry still focuses First name and scrolls it into view, on desktop and phone.
+- N8.4 With Plaid off, the page says "Plaid is not available in this demo right now" and shows no setup details (no server, key, `.env` or docs wording). Setup details live in `docs/plaid-setup.md`.
+
+## Update: details form opens directly (N9). Replaces the three entry buttons in N8.3.
+- N9.1 The details step shows the whole form at once. The three large entry buttons are gone. First name is focused as soon as the step opens and is in view, on desktop and phone.
+- N9.2 Fields use standard autocomplete tokens: `given-name`, `family-name`, `email`, `tel`, `address-line1`, `address-level2`, `address-level1`, `postal-code`.
+- N9.3 One small **Import with Plaid** button sits at the top right of **Your details**. A small menu button next to it opens a menu with **Use demo bank** (the mock, separate from Plaid). When Plaid is unavailable, the menu says so and the demo bank still works. Escape or a click outside closes the menu.
+- N9.4 The quote stays visible in its own card. Cancel or failure of either import keeps everything typed, and the quote.

@@ -47,3 +47,6 @@ When the purchase fits in the spending room, the two choices are the same.
 
 ## Out of scope
 Real accounts, deposits and withdrawals, taxes, fees, credit checks, advice.
+
+## Update: account home
+Safe to Buy is reached from the Safe to Buy card on / or directly at /safe-to-buy, and has an Account back link instead of the old nav bar. At desktop width the controls and breakdown are on the left and the chart on the right; on a phone they stack. The balance still comes from GET /api/account, shared with the home page. See .kiro/specs/account-home/.

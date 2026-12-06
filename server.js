@@ -22,7 +22,7 @@ const MIME = {
 
 // Shared code the browser loads straight from lib/, so page and server agree.
 const SHARED = { '/loan.js': 'lib/loan.js', '/applicant.js': 'lib/applicant.js', '/safe.js': 'lib/safe.js' };
-const PAGES = { '/': 'index.html', '/new': 'new.html', '/safe-to-buy': 'safe-to-buy.html' };
+const PAGES = { '/': 'home.html', '/returning': 'index.html', '/new': 'new.html', '/safe-to-buy': 'safe-to-buy.html' };
 
 // `plaid` is optional. Without it (or when not configured) Plaid routes answer 503 and
 // everything else keeps working.
@@ -84,7 +84,8 @@ function createServer({ store, staticDir, plaid, sessions = createSessions() }) 
     }
 
     if (req.method === 'GET' && url.pathname === '/api/account') {
-      return send(res, 200, { account: DEMO_ACCOUNT });
+      // Name only for the home page. No contact details, and still no cookie.
+      return send(res, 200, { account: DEMO_ACCOUNT, customer: { firstName: DEMO_CUSTOMER.firstName, lastName: DEMO_CUSTOMER.lastName } });
     }
 
     // Test-only hooks, off unless TEST_HOOKS=1 (set by the Playwright config only).

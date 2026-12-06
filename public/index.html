@@ -7,19 +7,22 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="bar">
-    <span class="logo">Nymbus Demo Bank</span>
-    <span class="who" id="who" aria-live="polite"></span>
-  </header>
-  <nav class="tabs" aria-label="Demo pages">
-    <a href="/" aria-current="page">Returning customer</a>
-    <a href="/new">New customer</a>
-    <a href="/safe-to-buy">Safe to Buy</a>
-  </nav>
-  <main id="app" class="card" aria-live="polite">
-    <p class="muted">Loading...</p>
-  </main>
-  <p class="alt"><a href="/new">New customer? Apply here</a></p>
+  <div class="home">
+    <aside class="side" id="side" data-current="two-tap" aria-label="Signed-in customer"></aside>
+    <script src="shell.js"></script>
+    <main class="home-main">
+      <header class="hero">
+        <div class="hero-in">
+          <a class="back" href="/"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l-6 6 6 6"/></svg>Account</a>
+          <h1>Personal loan</h1>
+          <p id="who" aria-live="polite">Two-tap demo</p>
+        </div>
+      </header>
+      <div id="app" class="page" aria-live="polite">
+        <p class="muted">Loading...</p>
+      </div>
+    </main>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>

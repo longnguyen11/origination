@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { openDemoBank } = require('./helpers');
 
 // Every Playwright test starts with a fresh browser context, so a fresh cookie jar.
 // These tests open a SECOND context in the same project (desktop or mobile) to act as another visitor.
@@ -34,7 +35,7 @@ async function instrument(page) {
 }
 
 async function applyReturning(page) {
-  await page.goto('/');
+  await page.goto('/returning');
   await expect(page.getByTestId('monthly-payment')).toHaveText('$237.47');
   await tap(page.getByRole('button', { name: 'Review application' }));
   await tap(page.getByRole('button', { name: 'Submit application' }));
@@ -50,7 +51,7 @@ async function sidCookie(ctx) {
 async function applyNewWithMock(page) {
   await page.goto('/new');
   await tap(page.getByRole('button', { name: 'Continue' }));
-  await tap(page.getByRole('button', { name: 'Import from my bank (mock)' }));
+  await openDemoBank(page);
   await tap(page.getByRole('button', { name: /^Success/ }));
   await expect(page.getByLabel('First name', { exact: true })).toHaveValue('Alex');
   await page.getByLabel('Phone number').fill('(512) 555-0142');
@@ -71,7 +72,7 @@ test('a fresh visitor sees the returning estimate after another session submitte
       expect(await B.page.evaluate(() => navigator.maxTouchPoints)).toBeGreaterThan(0); // a real mobile visitor
     }
     await instrument(B.page);
-    await B.page.goto('/');
+    await B.page.goto('/returning');
     await expect(B.page.getByTestId('monthly-payment')).toHaveText('$237.47');
     await expect(B.page.getByRole('heading', { name: 'Application received' })).toHaveCount(0);
     await expect(B.page.getByText(refA)).toHaveCount(0);
@@ -101,7 +102,7 @@ test('the same visitor keeps their confirmation across refresh, a new tab, clear
   await expect(page.getByTestId('reference')).toHaveText(ref);
 
   const tab = await page.context().newPage();
-  await tab.goto('/');
+  await tab.goto('/returning');
   await expect(tab.getByTestId('reference')).toHaveText(ref);
   await tab.evaluate(() => sessionStorage.clear());
   await tab.reload();
@@ -118,7 +119,7 @@ test('the same visitor keeps their confirmation across refresh, a new tab, clear
 });
 
 test('the session cookie is opaque, HttpOnly, SameSite=Lax and lasts a day; JavaScript cannot read it', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/returning');
   await expect(page.getByTestId('monthly-payment')).toBeVisible();
   const sid = await sidCookie(page.context());
   expect(sid).toBeTruthy();
@@ -201,7 +202,7 @@ test('cookie lost before submit on /new: the server saves nothing (428), the pag
   await page.goto('/new');
   await expect.poll(async () => !!(await sidCookie(page.context()))).toBe(true);
   await tap(page.getByRole('button', { name: 'Continue' }));
-  await tap(page.getByRole('button', { name: 'Import from my bank (mock)' }));
+  await openDemoBank(page);
   await tap(page.getByRole('button', { name: /^Success/ }));
   await page.getByLabel('Phone number').fill('(512) 555-0142');
   await page.getByLabel('I have checked this address and it is current').check();

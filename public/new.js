@@ -17,6 +17,8 @@
   function show(name) {
     SCREENS.forEach((s) => { $(s).hidden = s !== name; });
     window.scrollTo(0, 0);
+    // The details form is fully open as soon as the step shows. First name is ready to type.
+    if (name === 'details') focusField('firstName');
   }
 
   function focusField(id) {
@@ -66,12 +68,22 @@
     if (e.target.closest('[data-edit-quote]')) show('quote');
   });
 
-  // ---------- Details: manual entry ----------
-  $('manual').addEventListener('click', () => {
-    $('bankPanel').hidden = true;
-    setBanner('');
-    $('form').hidden = false;
-    focusField('firstName');
+  // ---------- Details: import menu ----------
+  const menuBtn = $('importMenuBtn');
+  const menu = $('importMenu');
+  function setMenu(open) {
+    menu.hidden = !open;
+    menuBtn.setAttribute('aria-expanded', String(open));
+  }
+  menuBtn.addEventListener('click', () => {
+    setMenu(menu.hidden);
+    if (!menu.hidden) $('bank').focus();
+  });
+  document.addEventListener('click', (e) => {
+    if (!menu.hidden && !e.target.closest('.import-actions')) setMenu(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); }
   });
 
   // ---------- Details: mock bank ----------
@@ -84,6 +96,7 @@
   }
 
   $('bank').addEventListener('click', () => {
+    setMenu(false);
     setBanner('');
     $('bankPanel').hidden = false;
     $('bankPanel').scrollIntoView({ block: 'center' });
@@ -109,7 +122,7 @@
     }
     buttons.forEach((b) => { b.disabled = false; });
     $('bankPanel').hidden = true;
-    finishImport(result, { label: 'your bank (mock)', name: 'your bank', failText: 'mock failure', focusId: 'bank' });
+    finishImport(result, { label: 'your demo bank', name: 'your demo bank', failText: 'mock failure', focusId: 'importMenuBtn' });
   }
 
   // Shared by the mock bank and Plaid. Cancel, failure and unavailable change nothing:
@@ -121,12 +134,12 @@
       return;
     }
     if (result.status === 'unavailable') {
-      setBanner('Plaid Sandbox is not set up on this server, so nothing was imported. Your quote and anything you typed are still here. Use the mock bank or enter your details manually.', 'info');
+      setBanner('Plaid is not available in this demo right now, so nothing was imported. Your quote and anything you typed are still here. Use the demo bank from the menu next to Import with Plaid, or keep typing your details.', 'info');
       $(focusId).focus();
       return;
     }
     if (result.status !== 'success') {
-      setBanner(`We could not reach ${name} (${failText}). Nothing was changed. Your quote and anything you typed are still here. Try the import again, or enter your details manually.`, 'error');
+      setBanner(`We could not reach ${name} (${failText}). Nothing was changed. Your quote and anything you typed are still here. Try the import again, or keep typing your details.`, 'error');
       $(focusId).focus();
       return;
     }
@@ -161,6 +174,7 @@
     if (plaidBusy) return;
     plaidBusy = true;
     $('plaid').disabled = true;
+    setMenu(false);
     $('bankPanel').hidden = true;
     setBanner('Opening Plaid...', 'info');
     const done = (result) => { plaidBusy = false; $('plaid').disabled = false; finishImport(result, plaidOpts); };
@@ -198,7 +212,7 @@
   $('plaid').addEventListener('click', runPlaid);
 
   fetch('/api/plaid/status').then((r) => r.json()).then((s) => {
-    if (!s.enabled) $('plaidNote').textContent = 'Optional. Not set up on this server (see docs/plaid-setup.md). Manual entry and the mock bank still work.';
+    if (!s.enabled) $('plaidNote').textContent = 'Plaid is not available in this demo right now. The demo bank below still works, and so does typing your details.';
   }).catch(() => {});
 
   // Typed values win: imported values only fill empty fields.
@@ -230,7 +244,6 @@
         : 'It came from your bank import, so it may be out of date.') + ' Fix anything that is wrong, then confirm below.';
     }
 
-    $('form').hidden = false;
     refreshFlags();
     const notes = [`Imported from ${label}.`];
     if (addressImported) notes.push('Please check your address.');
@@ -283,7 +296,8 @@
       row('Email', esc(v.email)) +
       row('Phone', esc(v.phone)) +
       row('Address', esc(`${v.street}, ${v.city}, ${v.state} ${v.zip}`)) +
-      row('Annual income', money(v.annualIncome, 0)) +
+      row('Annual income', money(v.annualIncome, 0));
+    $('loanList').innerHTML =
       row('Loan amount', money(est.amount, 0)) +
       row('Term', `${est.termMonths} months`) +
       row('APR', `${est.apr}%`) +

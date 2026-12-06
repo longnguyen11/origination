@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account | Nymbus demo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="home">
+    <aside class="side" id="side" data-current="home" aria-label="Signed-in customer"></aside>
+    <script src="shell.js"></script>
+
+    <main class="home-main">
+      <header class="hero hero-home">
+        <h1>Account</h1>
+        <p>Your balance and what you can do today.</p>
+      </header>
+
+      <section class="card balance" aria-labelledby="bal-h">
+        <div>
+          <h2 id="bal-h" class="sec-label" style="margin:0 0 4px">Available balance</h2>
+          <p class="amount" id="balance" data-testid="home-balance">--</p>
+        </div>
+        <p class="acct muted" id="acctName"></p>
+        <div id="loadErr" class="notice error balance-err" role="alert" hidden style="flex-basis:100%">
+          We could not load your balance. <button class="link" id="retry" type="button">Try again</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="qa-h">
+        <h2 id="qa-h" class="sec-label">Quick actions</h2>
+        <div class="actions">
+          <a class="action" href="/new" data-testid="action-loan">
+            <span class="ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>
+            </span>
+            <span><strong>Personal Loan</strong><span class="desc">Apply for a loan. Type your details or import them.</span></span>
+            <svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg>
+          </a>
+          <a class="action" href="/safe-to-buy" data-testid="action-safe">
+            <span class="ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>
+            </span>
+            <span><strong>Safe to Buy</strong><span class="desc">See how much you can spend and keep your savings goal.</span></span>
+            <svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg>
+          </a>
+          <a class="action tint" href="/returning" data-testid="action-two-tap">
+            <span class="ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>
+            </span>
+            <span><strong>Two-tap demo</strong><span class="desc">Open your saved loan estimate. Review, then submit.</span></span>
+            <svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg>
+          </a>
+        </div>
+      </section>
+
+      <nav class="card links-card" aria-label="Account links (phone)">
+        <h2>Account links</h2>
+        <a href="/" aria-current="page">Account home</a>
+        <a href="/new">Personal Loan</a>
+        <a href="/safe-to-buy">Safe to Buy</a>
+        <a href="/returning">Two-tap demo</a>
+      </nav>
+    </main>
+  </div>
+  <script src="home.js"></script>
+</body>
+</html>

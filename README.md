@@ -1,6 +1,6 @@
 # Nymbus take-home: personal loan origination demo
 
-A small local web app with three flows: a **returning customer** who applies in two taps, a **new customer** who types or imports their details, and **Safe to Buy**, a savings calculator that helps someone decide how much to spend today.
+A small local web app that looks like a signed-in bank. It opens on an **account home** (`/`) with the shared $7,000 balance and three quick actions. Behind them are three flows: a **returning customer** who applies in two taps, a **new customer** who types or imports their details, and **Safe to Buy**, a savings calculator that helps someone decide how much to spend today.
 
 Everything runs on your machine. No account, key or network call is needed for the default path.
 
@@ -36,7 +36,7 @@ Loan forms lose people by asking for things the bank already knows. Imported dat
 | `POST /api/mock-bank/import` | Mock bank outcomes: success (stale address, no phone), cancel, failure |
 | `POST /api/new-applications` | New customer submit. Validates every field and the quote, recomputes the estimate on the server |
 | `GET /api/plaid/status`, `POST /api/plaid/link-token`, `POST /api/plaid/import` | Optional Plaid Sandbox. 503 when not configured, 502 on Plaid errors, 400 on a bad public token |
-| `GET /api/account` | Safe to Buy: the $7,000 shared demo balance |
+| `GET /api/account` | Account home and Safe to Buy: the $7,000 shared demo balance, plus the demo customer's name for the home header. One source for both pages. Sets no cookie |
 
 ## What I would change with more time
 - Run the live Plaid checks in CI with a secret, cover more Link screens and test logins, and watch for Plaid screen changes that could break the Link script.
@@ -81,8 +81,8 @@ npm run test:unit
 npm run test:e2e
 npm test
 ```
-- `npm run test:unit`: 63 tests with the built-in Node test runner, each limited to 30 seconds.
-- `npm run test:e2e`: 116 browser tests, 58 on a desktop profile (1280px) and 58 on a mobile profile (Pixel 7, touch). Playwright starts its own server on port 3100 with Plaid keys blanked, so your local `.env` cannot change the results. The session tests open a second browser to act as another visitor.
+- `npm run test:unit`: 65 tests with the built-in Node test runner, each limited to 30 seconds.
+- `npm run test:e2e`: 156 browser tests, 78 on a desktop profile (1280px) and 78 on a mobile profile (Pixel 7, touch). Playwright starts its own server on port 3100 with Plaid keys blanked, so your local `.env` cannot change the results. The session tests open a second browser to act as another visitor.
 - These counts are from the hosted-demo change. Earlier counts are in `HANDOFF.md`.
 
 ## Host it on Render (public demo)
@@ -99,7 +99,7 @@ Create a **Web Service** from this repository.
 | Environment: `NODE_VERSION` | `22` or newer |
 | Environment: `SESSION_SECRET` | optional. A long random value keeps visitors' sessions across restarts |
 | Environment: `PORT` | leave unset. Render sets it |
-| Plaid variables | leave unset. The hosted demo works without them: manual entry and the mock bank need no keys, and the Plaid button explains it is not set up |
+| Plaid variables | leave unset. The hosted demo works without them: manual entry and the mock bank need no keys, and the Plaid choice tells the customer it is not available right now |
 
 Notes:
 - **Use fictional details in the hosted demo.** It is public. Do not type a real name, email, phone number, address or income. The mock bank fills made-up data for you.
@@ -107,26 +107,28 @@ Notes:
 - The demo runs as one instance. Sessions are not shared across instances.
 
 ## Try every flow
-**1. Returning customer, two taps** (http://127.0.0.1:3000/)
+**0. Account home** (http://127.0.0.1:3000/). Shows Jordan Rivera, a verified badge, the balance and three quick actions: Personal Loan (the new customer flow), Safe to Buy, and Two-tap demo. On a desktop the same indigo sidebar is on every page, with the current section highlighted. On a phone the sidebar is a compact header and the account links sit below the quick actions. Every other page has an **Account** back link.
+
+**1. Returning customer, two taps** (http://127.0.0.1:3000/returning, or the Two-tap demo card on the home page)
 1. See $5,000, 24 months, 12.9% APR, **$237.47** a month.
 2. Tap **Review application**. See Jordan Rivera's saved info.
 3. Tap **Submit application**. See the confirmation and reference number.
 4. Refresh, or double tap earlier: still one application. To try again as a new visitor, open a private window or clear cookies for the site.
 
-**2. New customer, manual** (http://127.0.0.1:3000/new)
+**2. New customer, manual** (http://127.0.0.1:3000/new, or the Personal Loan card on the home page)
 1. Change the amount or term and watch the payment change. Continue.
-2. Tap **Enter details manually**. First name is focused and scrolled into view. Last name is optional.
+2. The whole form opens with First name focused. Last name is optional. The small **Import with Plaid** button is at the top right; the **...** menu next to it has **Use demo bank** (the mock).
 3. Fill the form, review, submit. Try **Edit details** and **Edit quote**: nothing you typed is lost.
 
 **3. New customer, mock bank**
-1. Type a first name, then tap **Import from my bank (mock)**.
+1. Type a first name, then open the **...** menu next to **Import with Plaid** and tap **Use demo bank**.
 2. **Cancel** or **Failure**: a message appears and your typed name, the quote and the payment stay.
 3. **Success**: empty fields fill (your typed name stays). The address is old (March 2019), flagged, and needs the "I have checked this address" box. The phone is empty and required. Correct the address, add a phone, review, submit.
 
 **4. Plaid Sandbox (optional)**
-The **Import with Plaid (Sandbox)** button is always there. With no keys it shows "not set up" and keeps your draft. To try it for real, see `docs/plaid-setup.md` (copy `.env.example` to `.env`, add Sandbox keys, `npm start`, log in with `user_good` / `pass_good`). Check the keys with `npm run plaid:live` (real API) and `npm run plaid:link` (real Link window, ends at the filled form, never submits). Both print yes/no lines only.
+The **Import with Plaid (Sandbox)** button is always there. With no keys it tells the customer Plaid is not available in this demo right now (no setup details on the page) and keeps your draft. To try it for real, see `docs/plaid-setup.md` (copy `.env.example` to `.env`, add Sandbox keys, `npm start`, log in with `user_good` / `pass_good`). Check the keys with `npm run plaid:live` (real API) and `npm run plaid:link` (real Link window, ends at the filled form, never submits). Both print yes/no lines only.
 
-**5. Safe to Buy** (http://127.0.0.1:3000/safe-to-buy, or the nav bar on any page)
+**5. Safe to Buy** (http://127.0.0.1:3000/safe-to-buy, or the Safe to Buy card on the home page)
 1. Balance $7,000, goal $5,000 (editable), spending room $2,000.
 2. Move the purchase slider. At $2,000 or less both lines match. At exactly $2,000 the low point is exactly at the goal. At $3,000 the card line shows $134.72 interest and a dip below the goal.
 3. Switch between 10, 25 and 50 years. Read the table, the gap and the assumptions.
@@ -138,13 +140,13 @@ The **Import with Plaid (Sandbox)** button is always there. With no keys it show
 | Server integration against a fake Plaid server, no real keys | Ran and passed |
 | Link behaviour in the browser with Link and server answers stubbed | Ran and passed |
 | `npm run plaid:live` against the real Plaid Sandbox API | **Verified, passed** on 2026-12-06 with Sandbox keys in the local `.env`. Exit 0, all 3 steps ok |
-| Real Plaid Link window with the Sandbox test login, back to the form (`npm run plaid:link`) | **Verified, passed** on 2026-12-06. Exit 0, 21 of 21 checks. All 8 fields filled, stopped at the form |
+| Real Plaid Link window with the Sandbox test login, back to the form (`npm run plaid:link`) | **Verified, passed** on 2026-12-06. Exit 0, 21 of 21 checks. All 8 fields filled, stopped at the form. Rerun on 2026-12-06 after the account-home and details-step restyles: exit 0, 21 of 21 checks |
 
 ## Project layout
 ```
 server.js          HTTP server and JSON API
 lib/               loan math, applicant validation, store, mock bank, Plaid client, env loader, Safe to Buy math
-public/            the three pages and their scripts, one stylesheet
+public/            account home, returning estimate, new customer and Safe to Buy pages with their scripts, one stylesheet
 tests/unit         Node tests
 tests/e2e          Playwright tests (desktop and mobile)
 scripts/           build, and the two live Plaid checks (`plaid:live`, `plaid:link`)

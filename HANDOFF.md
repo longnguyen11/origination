@@ -2,6 +2,8 @@
 
 Status: published. The first commit is on `main` at https://github.com/longnguyen11/origination. Until then the project was local only. The commit hash is not written here, because a commit cannot contain its own hash. Run `git log -1` or look at the repository. The reflection and final disclosure are left for the author.
 
+Later local change, not yet committed: an account home at `/`, the returning estimate moved to `/returning`, and a shared look for the loan and Safe to Buy pages. Latest local run (after the shared sidebar on every page and the details form that opens directly, with a small Import with Plaid button and a Use demo bank menu item): build ok, 65 of 65 unit tests, 156 of 156 browser tests (78 desktop, 78 mobile). The history below describes earlier runs and earlier counts, and the `/` and nav bar references in it are from before this change. See `.kiro/specs/account-home/tasks.md`. Both live Plaid checks were rerun after this latest change with the existing local `.env`: `npm run plaid:live` exit 0 (3 of 3 steps ok) and `npm run plaid:link` exit 0 (21 of 21 checks, stopped at the filled form, nothing submitted). Output had no keys, tokens or imported values. Still not covered: other Sandbox logins, OAuth banks, Firefox, WebKit, a real phone.
+
 ## What changed in the handoff pass
 Found by looking at the screens and checking the copy against what the demo does:
 

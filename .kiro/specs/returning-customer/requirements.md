@@ -49,3 +49,6 @@ A signed-in returning customer applies for a personal loan using information alr
 
 ## Out of scope
 New-customer flow, real authentication, real underwriting, real payments, real email.
+
+## Update: account home
+The estimate now lives at /returning (the Two-tap demo card on the home page / opens it). Review and submit from the estimate is still exactly two taps with zero typing. See .kiro/specs/account-home/.
