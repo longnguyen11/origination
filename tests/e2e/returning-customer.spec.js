@@ -54,7 +54,7 @@ test('exactly two taps and zero typing from estimate to confirmation', async ({ 
   await expect(page.getByText('$237.47')).toBeVisible();
 
   // Confirmation copy says what the local demo really does.
-  await expect(page.locator('#app')).toContainText('This is a local demo. No email is sent');
+  await expect(page.locator('#app')).toContainText('This is a demo. No email is sent');
   await expect(page.locator('#app')).not.toContainText('will email');
   await expect(page.locator('#app')).toContainText('Received (demo)');
 
@@ -148,8 +148,8 @@ test('refresh and revisit show the existing confirmation, no second application'
   await expect(page.getByTestId('reference')).toHaveText(ref);
   await expect(reviewBtn(page)).toHaveCount(0);
 
-  // Direct API retry with a brand new key returns the original.
-  const res = await request.post('/api/applications', { headers: { 'Idempotency-Key': 'another-key' }, data: {} });
+  // Direct API retry with a brand new key, from the same browser session, returns the original.
+  const res = await page.request.post('/api/applications', { headers: { 'Idempotency-Key': 'another-key' }, data: {} });
   const body = await res.json();
   expect(body.duplicate).toBe(true);
   expect(body.application.reference).toBe(ref);

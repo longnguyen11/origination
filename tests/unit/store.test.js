@@ -10,7 +10,8 @@ const { createServer } = require('../../server');
 const { DEMO_CUSTOMER } = require('../../lib/customer');
 const { DEFAULT_OFFER } = require('../../lib/loan');
 
-const args = (key) => ({ customer: DEMO_CUSTOMER, offer: DEFAULT_OFFER, idempotencyKey: key });
+const SESSION = 'sess-A';
+const args = (key, sessionId = SESSION) => ({ customer: DEMO_CUSTOMER, offer: DEFAULT_OFFER, idempotencyKey: key, sessionId });
 
 test('same idempotency key returns the original application', () => {
   const s = createStore(null);
@@ -42,13 +43,13 @@ test('failed save: no false confirmation in memory, earlier application kept, re
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'orig-')), 'apps.json');
   const s = createStore(file);
   const other = { ...DEMO_CUSTOMER, id: 'cust_other' };
-  const earlier = s.submit({ customer: other, offer: DEFAULT_OFFER, idempotencyKey: 'a' });
+  const earlier = s.submit({ customer: other, offer: DEFAULT_OFFER, idempotencyKey: 'a', sessionId: SESSION });
   const before = fs.readFileSync(file, 'utf8');
 
   s.failNextSaves(1);
   assert.throws(() => s.submit(args('k1')), /Simulated save failure/);
   assert.equal(s.count(), 1, 'memory unchanged');
-  assert.equal(s.findForCustomer(DEMO_CUSTOMER.id), null, 'no false confirmation');
+  assert.equal(s.findForCustomer(DEMO_CUSTOMER.id, SESSION), null, 'no false confirmation');
   assert.equal(fs.readFileSync(file, 'utf8'), before, 'file on disk unchanged');
 
   const retry = s.submit(args('k1')); // same key
@@ -57,7 +58,7 @@ test('failed save: no false confirmation in memory, earlier application kept, re
 
   const reloaded = createStore(file);
   assert.equal(reloaded.count(), 2);
-  assert.equal(reloaded.findForCustomer('cust_other').reference, earlier.application.reference);
+  assert.equal(reloaded.findForCustomer('cust_other', SESSION).reference, earlier.application.reference);
 });
 
 test('leftover temp file and corrupt main file never wipe saved data', () => {
@@ -65,27 +66,38 @@ test('leftover temp file and corrupt main file never wipe saved data', () => {
   const file = path.join(dir, 'apps.json');
   const ref = createStore(file).submit(args('k1')).application.reference;
   fs.writeFileSync(file + '.tmp', '{ half written'); // crash mid-save
-  assert.equal(createStore(file).findForCustomer(DEMO_CUSTOMER.id).reference, ref);
+  assert.equal(createStore(file).findForCustomer(DEMO_CUSTOMER.id, SESSION).reference, ref);
 
   fs.writeFileSync(file, '{ corrupt');
   assert.equal(createStore(file).count(), 0);
   assert.ok(fs.readdirSync(dir).some((f) => f.startsWith('apps.json.corrupt-')), 'corrupt file kept as backup');
 });
 
-test('parallel POSTs over HTTP create exactly one application', async () => {
+test('parallel POSTs from one browser session over HTTP create exactly one application', { timeout: 15000 }, async () => {
   const store = createStore(null);
   const server = createServer({ store, staticDir: path.join(__dirname, '../../public') });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const { port } = server.address();
-  const post = () => new Promise((resolve, reject) => {
-    const req = http.request({ port, host: '127.0.0.1', path: '/api/applications', method: 'POST', headers: { 'Idempotency-Key': 'x' } }, (res) => {
-      let d = ''; res.on('data', (c) => (d += c)); res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(d) }));
+  // GET sends no body. POST sends '{}'. No keep-alive, and each request has a time limit.
+  const call = (method, p, headers = {}, body) => new Promise((resolve, reject) => {
+    const req = http.request({ port, host: '127.0.0.1', path: p, method, agent: false, headers: { Connection: 'close', ...headers }, timeout: 5000 }, (res) => {
+      let d = ''; res.on('data', (c) => (d += c)); res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: JSON.parse(d) }));
     });
-    req.on('error', reject); req.end('{}');
+    req.on('timeout', () => req.destroy(new Error(`${method} ${p} timed out`)));
+    req.on('error', reject);
+    req.end(body);
   });
-  const results = await Promise.all([post(), post(), post(), post(), post()]);
-  server.close();
-  assert.equal(store.count(), 1);
-  assert.equal(results.filter((r) => r.status === 201).length, 1);
-  assert.equal(new Set(results.map((r) => r.body.application.reference)).size, 1);
+  try {
+    // One browser: get the session cookie first, then send it with every request.
+    const first = await call('GET', '/api/session');
+    const cookie = first.headers['set-cookie'][0].split(';')[0];
+    const post = () => call('POST', '/api/applications', { 'Idempotency-Key': 'x', Cookie: cookie, 'Content-Type': 'application/json' }, '{}');
+    const results = await Promise.all([post(), post(), post(), post(), post()]);
+    assert.equal(store.count(), 1);
+    assert.equal(results.filter((r) => r.status === 201).length, 1);
+    assert.equal(new Set(results.map((r) => r.body.application.reference)).size, 1);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
 });

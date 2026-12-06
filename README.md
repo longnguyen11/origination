@@ -19,7 +19,8 @@ Loan forms lose people by asking for things the bank already knows. Imported dat
 | The server owns the customer data and the loan terms. The browser sends no personal data in the returning flow | A client cannot change terms or identity. Less data in the browser |
 | Duplicate prevention in layers: button guard, one idempotency key per session, one application per customer and offer on the server, confirmation read from server state | A double tap, a retry or a refresh can never create a second application |
 | A save is all-or-nothing: write a temp file, rename, then update memory | A failed save cannot show a false confirmation or wipe an earlier application. The customer can retry |
-| Confirmation text says what the demo really does (no email, no review, nothing leaves this computer) | A confirmation must not promise things that will not happen |
+| Confirmation text says what the demo really does (no email, no review, saved only in this demo for this browser) | A confirmation must not promise things that will not happen |
+| Each browser gets its own demo session (an opaque, signed, HttpOnly cookie). Applications are scoped to it | On a public demo, one visitor's application never blocks or shows up for another. The same visitor keeps their confirmation and duplicate protection |
 | Typed values always win over imported values. Cancel and failure keep the draft and the quote | Nobody should lose work because a bank import failed |
 | An imported address must be confirmed, and a missing phone must be entered | Imported data can be stale. The page says so and does not let it through unchecked |
 | First name is required, Last name is optional | Some people have one name |
@@ -59,7 +60,17 @@ npm install
 npx playwright install chromium
 npm start
 ```
-`npm start` builds, then serves on http://127.0.0.1:3000. The console says `Plaid Sandbox: off (...). Manual and mock import still work.` That is expected. Set `PORT` to use another port.
+`npm start` builds, then serves on http://127.0.0.1:3000. The console says `Plaid Sandbox: off (...). Manual and mock import still work.` That is expected. It also says `SESSION_SECRET not set: demo sessions reset when the server restarts.`, which is fine locally.
+
+Settings, all optional:
+| Variable | Default | Meaning |
+|---|---|---|
+| `HOST` | `127.0.0.1` | Address to listen on. Keep the default locally. Set `0.0.0.0` on a host such as Render |
+| `PORT` | `3000` | Port to listen on |
+| `SESSION_SECRET` | random per run | Signs the demo session cookie. 16 characters or more. Without it, sessions reset on restart |
+| `DATA_FILE` | `data/applications.json` | Where applications are saved |
+
+Each browser gets its own demo session through an `sid` cookie (opaque, signed, `HttpOnly`, `SameSite=Lax`, `Secure` over https, 24 hours). A second browser, a private window, or cleared cookies start a new visitor who sees the returning estimate again. The demo needs cookies.
 
 Data from the demo is saved in `data/applications.json` (git-ignored). To start over, stop the server and delete the `data` folder.
 
@@ -70,16 +81,37 @@ npm run test:unit
 npm run test:e2e
 npm test
 ```
-- `npm run test:unit`: 42 tests with the built-in Node test runner.
-- `npm run test:e2e`: 98 browser tests, 49 on a desktop profile (1280px) and 49 on a mobile profile (Pixel 7, touch). Playwright starts its own server on port 3100 with Plaid keys blanked, so your local `.env` cannot change the results.
-- These counts are from the last clean-copy run, listed in `HANDOFF.md`.
+- `npm run test:unit`: 63 tests with the built-in Node test runner, each limited to 30 seconds.
+- `npm run test:e2e`: 116 browser tests, 58 on a desktop profile (1280px) and 58 on a mobile profile (Pixel 7, touch). Playwright starts its own server on port 3100 with Plaid keys blanked, so your local `.env` cannot change the results. The session tests open a second browser to act as another visitor.
+- These counts are from the hosted-demo change. Earlier counts are in `HANDOFF.md`.
+
+## Host it on Render (public demo)
+Create a **Web Service** from this repository.
+
+| Setting | Value |
+|---|---|
+| Runtime | Node |
+| Branch | `main` |
+| Build command | `npm ci --omit=dev && npm run build` |
+| Start command | `node server.js` |
+| Health check path | `/api/account` |
+| Environment: `HOST` | `0.0.0.0` (required, so Render can reach the server) |
+| Environment: `NODE_VERSION` | `22` or newer |
+| Environment: `SESSION_SECRET` | optional. A long random value keeps visitors' sessions across restarts |
+| Environment: `PORT` | leave unset. Render sets it |
+| Plaid variables | leave unset. The hosted demo works without them: manual entry and the mock bank need no keys, and the Plaid button explains it is not set up |
+
+Notes:
+- **Use fictional details in the hosted demo.** It is public. Do not type a real name, email, phone number, address or income. The mock bank fills made-up data for you.
+- Render's free disk is temporary, so saved applications disappear on a restart or redeploy. That is fine for a demo.
+- The demo runs as one instance. Sessions are not shared across instances.
 
 ## Try every flow
 **1. Returning customer, two taps** (http://127.0.0.1:3000/)
 1. See $5,000, 24 months, 12.9% APR, **$237.47** a month.
 2. Tap **Review application**. See Jordan Rivera's saved info.
 3. Tap **Submit application**. See the confirmation and reference number.
-4. Refresh, or double tap earlier: still one application. To try again, stop the server and delete `data`.
+4. Refresh, or double tap earlier: still one application. To try again as a new visitor, open a private window or clear cookies for the site.
 
 **2. New customer, manual** (http://127.0.0.1:3000/new)
 1. Change the amount or term and watch the payment change. Continue.

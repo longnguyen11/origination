@@ -11,6 +11,7 @@ const { importFromBank } = require('./lib/mockbank');
 const { loadEnvFile, describeEnvFile } = require('./lib/env');
 const { loadConfig, createPlaid } = require('./lib/plaid');
 const { NEW_APR, validateQuote, validateApplicant } = require('./lib/applicant');
+const { createSessions } = require('./lib/session');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -25,7 +26,9 @@ const PAGES = { '/': 'index.html', '/new': 'new.html', '/safe-to-buy': 'safe-to-
 
 // `plaid` is optional. Without it (or when not configured) Plaid routes answer 503 and
 // everything else keeps working.
-function createServer({ store, staticDir, plaid }) {
+// `sessions` gives each browser its own demo session (a signed opaque cookie). Only the three
+// application endpoints use it, so static pages and other routes never set a cookie.
+function createServer({ store, staticDir, plaid, sessions = createSessions() }) {
   const send = (res, status, body) => {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(body));
@@ -37,6 +40,18 @@ function createServer({ store, staticDir, plaid }) {
     submittedAt: a.submittedAt,
     offer: a.offer,
   };
+
+  // Application POSTs need a session the browser already holds. Without one, nothing is saved:
+  // the reply is 428 with a new cookie, and the page retries with the same idempotency key.
+  // So a lost response can never leave an application under a cookie the browser never got.
+  function requireSession(req, res) {
+    const sessionId = sessions.sessionFrom(req);
+    if (sessionId) return sessionId;
+    req.resume();
+    sessions.ensure(req, res);
+    send(res, 428, { error: 'session_required', message: 'Your demo session was not ready. Please try again.' });
+    return null;
+  }
 
   function readJson(req, res, next) {
     let size = 0;
@@ -60,10 +75,11 @@ function createServer({ store, staticDir, plaid }) {
     const url = new URL(req.url, 'http://localhost');
 
     if (req.method === 'GET' && url.pathname === '/api/session') {
+      const sessionId = sessions.ensure(req, res);
       return send(res, 200, {
         customer: DEMO_CUSTOMER,
         offer: estimate(DEFAULT_OFFER),
-        application: publicView(store.findForCustomer(DEMO_CUSTOMER.id)),
+        application: publicView(store.findForCustomer(DEMO_CUSTOMER.id, sessionId)),
       });
     }
 
@@ -130,6 +146,8 @@ function createServer({ store, staticDir, plaid }) {
     }
 
     if (req.method === 'POST' && url.pathname === '/api/new-applications') {
+      const sessionId = requireSession(req, res);
+      if (!sessionId) return;
       return readJson(req, res, (body) => {
         const q = validateQuote(body);
         const a = validateApplicant(body.applicant);
@@ -155,6 +173,7 @@ function createServer({ store, staticDir, plaid }) {
             customer,
             offer,
             idempotencyKey: req.headers['idempotency-key'],
+            sessionId,
           });
           send(res, created ? 201 : 200, { application: publicView(application), duplicate: !created });
         } catch {
@@ -164,6 +183,8 @@ function createServer({ store, staticDir, plaid }) {
     }
 
     if (req.method === 'POST' && url.pathname === '/api/applications') {
+      const sessionId = requireSession(req, res);
+      if (!sessionId) return;
       // Request body is drained and ignored: personal data and terms come from the server.
       req.on('data', () => {});
       req.on('end', () => {
@@ -172,6 +193,7 @@ function createServer({ store, staticDir, plaid }) {
             customer: DEMO_CUSTOMER,
             offer: DEFAULT_OFFER,
             idempotencyKey: req.headers['idempotency-key'],
+            sessionId,
           });
           send(res, created ? 201 : 200, { application: publicView(application), duplicate: !created });
         } catch {
@@ -196,17 +218,41 @@ function createServer({ store, staticDir, plaid }) {
   });
 }
 
-if (require.main === module) {
-  const envInfo = loadEnvFile(path.join(__dirname, '.env')); // local config, git-ignored, never overrides real env vars
-  const plaid = createPlaid(loadConfig());
-  console.log(plaid.configured ? 'Plaid Sandbox: configured' : `Plaid Sandbox: off (${plaid.reason}; ${describeEnvFile(envInfo)}). Manual and mock import still work.`);
-  const port = Number(process.env.PORT) || 3000;
-  const store = createStore(process.env.DATA_FILE || path.join(__dirname, 'data', 'applications.json'));
-  const dist = path.join(__dirname, 'dist');
-  const staticDir = fs.existsSync(dist) ? dist : path.join(__dirname, 'public');
-  createServer({ store, staticDir, plaid }).listen(port, '127.0.0.1', () => {
-    console.log(`Origination demo on http://127.0.0.1:${port}`);
+// HOST defaults to loopback so a local run is not exposed. Render sets HOST=0.0.0.0.
+// PORT defaults to 3000. A whole number from 0 to 65535 is used as given (0 = any free port).
+function resolveListen(env = process.env) {
+  const host = String(env.HOST || '').trim() || '127.0.0.1';
+  const raw = String(env.PORT || '').trim();
+  const n = Number(raw);
+  const port = raw !== '' && Number.isInteger(n) && n >= 0 && n <= 65535 ? n : 3000;
+  return { host, port };
+}
+
+// Builds everything from env and starts listening. Returns the server once it is listening.
+function startServer(env = process.env, { log = console.log, root = __dirname } = {}) {
+  const plaid = createPlaid(loadConfig(env));
+  const sessions = createSessions({ secret: env.SESSION_SECRET });
+  const store = createStore(env.DATA_FILE || path.join(root, 'data', 'applications.json'));
+  const dist = path.join(root, 'dist');
+  const staticDir = fs.existsSync(dist) ? dist : path.join(root, 'public');
+  const { host, port } = resolveListen(env);
+  const server = createServer({ store, staticDir, plaid, sessions });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, host, () => {
+      const a = server.address();
+      log(`Origination demo listening on ${a.address}:${a.port}`);
+      log(plaid.configured ? 'Plaid Sandbox: configured' : `Plaid Sandbox: off (${plaid.reason}). Manual and mock import still work.`);
+      if (!sessions.secretWasProvided) log('SESSION_SECRET not set: demo sessions reset when the server restarts.');
+      resolve(server);
+    });
   });
 }
 
-module.exports = { createServer };
+if (require.main === module) {
+  const envInfo = loadEnvFile(path.join(__dirname, '.env')); // local config, git-ignored, never overrides real env vars
+  if (!createPlaid(loadConfig()).configured) console.log(`Local .env: ${describeEnvFile(envInfo)}`);
+  startServer().catch((e) => { console.error(`Could not start: ${e.code || e.message}`); process.exit(1); });
+}
+
+module.exports = { createServer, resolveListen, startServer };

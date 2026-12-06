@@ -75,7 +75,7 @@ Verified on 2026-12-06 with Sandbox keys saved in the project `.env`, on Node 24
 |---|---|---|
 | Real Plaid Sandbox API: `npm run plaid:live` | **Verified, passed** | Exit 0. Link token create ok. Sandbox public token create ok. Exchange + identity get + item remove ok. The profile had first name, last name, email, phone, street, city, state and ZIP |
 | Real Plaid Link window, back to the new customer form: `npm run plaid:link` | **Verified, passed** | Exit 0, 21 of 21 checks. Link opened, consent, standard Sandbox bank, public test login, accounts, closed. Back on the form with all 8 fields filled, address notice shown, typed First name kept, quote unchanged, nothing submitted |
-| App side: no keys, stubbed Link, fake Plaid server over HTTP | passed | Part of the full suites: 42 unit tests (12 for Plaid) and 98 browser tests (24 for Plaid, 12 per profile). The browser suite blanks the Plaid variables, so it behaves the same with or without a `.env` |
+| App side: no keys, stubbed Link, fake Plaid server over HTTP | passed | Part of the full suites: 63 unit tests (12 for Plaid) and 116 browser tests (24 for Plaid, 12 per profile), as of the hosted-demo change. The browser suite blanks the Plaid variables, so it behaves the same with or without a `.env` |
 | `npm run plaid:live` in a clean copy with no `.env` | skipped, exit 2 | "not configured; .env not found". Expected. Seen in the earlier clean-copy run |
 
 Not verified: other Sandbox test logins, the OAuth entries, Plaid's phone-number sign-in path, Firefox or WebKit, a phone, and anything outside Sandbox.

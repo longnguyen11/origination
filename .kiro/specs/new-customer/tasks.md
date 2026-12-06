@@ -14,6 +14,7 @@ Final clean-copy run: build ok, 42 unit tests, 98 browser tests (49 per profile)
 - [x] 8. Styles, labels, 44px targets (N5). Verified, both profiles.
 - [x] 9. Confirmation copy matches the local demo (N4.5). Verified: "No email is sent" present, "will email" absent. Fixed during handoff.
 - [x] 10. Returning flow regression (N6): two taps, zero typing still passes.
+- [x] 10a. Per-session new-customer applications (N4.5, `hosted-demo` H4). The `/new` page takes its session cookie on load and again before the first POST; the server answers 428 and saves nothing to a POST without a session. Verified in the hosted-demo run (unit 63/63, browser 116/116): two visitors with the same mock details get two applications; a direct `/new` visit holds a session before the first POST; a lost response retries with the same session and key and returns the original; a cookie dropped before submit gets 428 then a 201 with the same key.
 
 ## Plaid Sandbox (N7)
 - [x] 11. `lib/env.js`, `.env.example` (placeholders only), `.gitignore`. Verified: unit tests, `git check-ignore`.

@@ -11,7 +11,7 @@ module.exports = defineConfig({
   webServer: {
     command: 'npm run build && node server.js',
     url: `http://127.0.0.1:${PORT}/api/session`,
-    env: { PORT: String(PORT), DATA_FILE: 'test-results/e2e-applications.json', TEST_HOOKS: '1', PLAID_CLIENT_ID: '', PLAID_SECRET: '', PLAID_ENV: 'sandbox' },
+    env: { PORT: String(PORT), DATA_FILE: 'test-results/e2e-applications.json', TEST_HOOKS: '1', SESSION_SECRET: 'playwright-test-session-secret', HOST: '', PLAID_CLIENT_ID: '', PLAID_SECRET: '', PLAID_ENV: 'sandbox' },
     reuseExistingServer: false,
     timeout: 60000,
   },

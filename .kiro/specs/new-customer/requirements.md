@@ -33,7 +33,8 @@ A new (not signed-in) customer gets a quote, supplies personal details by typing
 3. Server SHALL validate every field and the quote, and reject invalid input with field errors (HTTP 400).
 4. Duplicate protection from the returning flow (R5) and failed-save safety (R8) SHALL apply: a double tap, retry or refresh SHALL not create a second application, and a failed save SHALL leave no false confirmation.
 
-5. The confirmation SHALL say what the local demo does: no email is sent, nobody reviews the application, nothing leaves this computer, a refresh shows the same confirmation. Status SHALL read "Received (demo)". A refresh SHALL show the saved confirmation and "Start a new application" SHALL clear it.
+5. Applications SHALL be scoped to the visitor's browser session, so two visitors with the same mock details each get their own application (see `hosted-demo` H4). Within one session the same email and quote returns the original.
+6. The confirmation SHALL say what the demo does, and stay true when it is hosted: no email is sent, nobody reviews the application, it is saved only in this demo for this browser, a refresh shows the same confirmation. Status SHALL read "Received (demo)". A refresh SHALL show the saved confirmation and "Start a new application" SHALL clear it.
 
 ### N5. Responsive and accessible
 1. Works on mobile (Pixel 7) and desktop (1280px).

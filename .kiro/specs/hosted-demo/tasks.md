@@ -1,0 +1,20 @@
+# Tasks: Hosted Demo (Render)
+
+Status key: [ ] not done, [x] done and verified by a passing run.
+Final run (working project, Node 24, Windows): `npm run build` ok (17 files), `npm run test:unit` 63/63, `npm run test:e2e` 116/116 (58 desktop, 58 mobile). This spec owns 21 unit tests (`session.test.js`) and 18 browser tests (`sessions.spec.js`, 9 per profile).
+
+- [x] 1. `resolveListen` and `startServer`: `HOST` (default 127.0.0.1) and `PORT` (H1). Verified: unit tests for defaults, blanks and bad values; a real listen on loopback (not reachable on the machine's LAN address) and on `0.0.0.0` (reachable on it). Render-style smoke run: `npm ci --omit=dev`, build, `HOST=0.0.0.0`, no `.env`, no `SESSION_SECRET`: listened on 0.0.0.0, `/api/session`, `/api/account`, `/new` answered 200, Plaid off.
+- [x] 2. `lib/session.js`: signed opaque cookie (H2). Verified: format, `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=86400`, `Secure` over https and behind `X-Forwarded-Proto: https` (also seen in the smoke run), no customer data, unique ids, tampered, forged, wrongly signed and malformed cookies replaced, no `SESSION_SECRET` means a per-run secret.
+- [x] 3. Store scoped by session (H3, H4). Verified: two sessions never see or block each other, even with the same idempotency key; same mock details in two sessions; old data with no session never matches; a session id is required.
+- [x] 4. Server: cookie only on the three endpoints (H2.5). Verified: no `Set-Cookie` on pages, scripts, `/api/account`, `/api/plaid/status`, the mock bank or 404s.
+- [x] 5. Session before the first POST (H2.7, H2.8). Server answers 428 and saves nothing without a valid cookie; `/new` gets its cookie on load and before the first POST; both pages retry a 428 with the same key. Verified: unit (both POST routes: 428, nothing saved, retry 201, lost-response retry 200 duplicate, one application; forged cookie POST saves nothing) and browser (direct `/new` visit holds a cookie before the first POST and the POST carries it; lost response on `/new` retries with the same cookie and key, one application; cookie dropped before submit: 428 then 201 with the same key).
+- [x] 6. Browser tests, both profiles (H3, H4). Verified: a fresh desktop and a fresh mobile visitor (touch checked) see the returning estimate after another session submitted, then finish in 2 taps, 0 keystrokes, 1 POST, with their own reference; each refresh shows only the visitor's own confirmation; the same visitor keeps their confirmation across refresh, a new tab, cleared `sessionStorage` and API retries with the same and a new key; cookie flags seen from the browser and hidden from JavaScript; cleared cookies make a new visitor; two visitors with the same mock details get two applications; the shared $7,000 account is the same for both and sets no cookie.
+- [x] 7. Existing tests updated for sessions: the store unit tests pass a session; the parallel-POST test takes a cookie first (its GET now sends no body, each request has a 5 second limit, and the server is closed in `finally`); the returning direct API retry uses `page.request`; the new-customer API validation test takes a session first. The unit script now limits each test to 30 seconds.
+- [x] 8. Confirmation copy made true for a hosted demo (no "nothing leaves this computer"). Verified by the returning and new-customer browser tests.
+- [x] 9. README: settings table, Render settings, fictional-details reminder, temporary disk, one instance (H6). Plaid docs counts updated.
+- [x] 10. Build, unit suite and both browser profiles. Passed as listed above.
+- [x] 11. Committed and pushed to `origin main` in the commit that adds this file. A commit cannot contain its own hash: see `git log`.
+
+Found during the work: the first full unit run hung in `store.test.js`. The parallel-POST helper sent a `'{}'` body on its GET and closed the server only after the requests, so a stuck request held the run open. Fixed as in task 7.
+
+Not verified: a real Render deploy, a real https certificate (Secure was checked with `X-Forwarded-Proto`), cookies blocked in a real browser, more than one instance.

@@ -81,7 +81,7 @@ New files for this step: `scripts/plaid-link-check.js` and the `plaid:link` entr
 
 ## Still pending or not done
 - Reflection and final disclosure: the author's to write.
-- Publishing: one commit on `main`, pushed to `origin`. Only the staged app, tests, specs, README, this note, setup docs and `.env.example` are in it. The raw capture, `.env`, runtime data and generated files are not.
+- Publishing: published on `main` at `origin`. The first commit held the app, tests, specs, README, this note, setup docs and `.env.example`. A later commit added the hosted-demo changes (`HOST`, per-browser sessions, Render notes, see `.kiro/specs/hosted-demo/`). The raw capture, `.env`, runtime data and generated files were never committed.
 - Only Chromium was used for browser tests. No Firefox, WebKit or real phone, and no real mobile keyboard.
 - No accessibility audit beyond the labels, roles and keyboard checks in the tests.
 

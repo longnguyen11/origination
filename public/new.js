@@ -303,6 +303,17 @@
     return key;
   }
 
+  // One shared promise. A failed attempt is forgotten so the next call tries again.
+  let sessionReady = null;
+  function ensureSession() {
+    if (!sessionReady) {
+      sessionReady = fetch('/api/session', { cache: 'no-store' })
+        .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); })
+        .catch((e) => { sessionReady = null; throw e; });
+    }
+    return sessionReady;
+  }
+
   async function post(attempt) {
     const payload = {
       amount: est.amount,
@@ -312,11 +323,17 @@
       addressConfirmed: $('addrOk').checked,
     };
     try {
+      await ensureSession(); // never POST before the browser holds its session cookie
       const res = await fetch('/api/new-applications', {
         method: 'POST',
         headers: { 'Idempotency-Key': idempotencyKey(), 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
+      // 428: the server saved nothing and sent a fresh session cookie. Retry with the same key.
+      if (res.status === 428) {
+        sessionReady = null;
+        throw new Error('HTTP 428');
+      }
       if (res.status >= 400 && res.status < 500) {
         const err = new Error('Rejected');
         err.rejected = true;
@@ -365,7 +382,7 @@
       row('Monthly payment', money(a.offer.monthlyPayment)) +
       row('Submitted', esc(new Date(a.submittedAt).toLocaleString())) +
       row('Status', 'Received (demo)');
-    $('doneNote').textContent = `This is a local demo. No email is sent, no one reviews this application, and nothing leaves this computer. Your application is saved here under the reference above. If you refresh, you will see this same confirmation and no second application is created.`;
+    $('doneNote').textContent = `This is a demo. No email is sent and no one reviews this application. It is saved only in this demo, for this browser, under the reference above. If you refresh, you will see this same confirmation and no second application is created.`;
     show('done');
   }
 
@@ -376,6 +393,9 @@
   });
 
   // ---------- Init ----------
+  // A visitor can start here directly. Get the demo session cookie now, long before the first
+  // application POST, so the server never saves an application under a cookie we did not receive.
+  ensureSession().catch(() => {}); // a failure here is retried by the first submit
   updateEstimate();
   const saved = sessionStorage.getItem('new-app');
   if (saved) {

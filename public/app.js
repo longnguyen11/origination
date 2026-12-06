@@ -72,7 +72,7 @@
         ${row('Submitted', esc(new Date(a.submittedAt).toLocaleString()))}
         ${row('Status', 'Received (demo)')}
       </dl>
-      <p class="muted">This is a local demo. No email is sent, no one reviews this application, and nothing leaves this computer. Your application is saved here under the reference above. If you refresh, you will see this same confirmation and no second application is created.</p>
+      <p class="muted">This is a demo. No email is sent and no one reviews this application. It is saved only in this demo, for this browser, under the reference above. If you refresh, you will see this same confirmation and no second application is created.</p>
       <a class="btn secondary" href="/safe-to-buy">Next: see what you can safely spend (Safe to Buy)</a>`;
   }
 
@@ -83,6 +83,8 @@
         headers: { 'Idempotency-Key': idempotencyKey(), 'Content-Type': 'application/json' },
         body: '{}',
       });
+      // 428: the server saved nothing and sent a new session cookie. Retry with the same key.
+      if (res.status === 428) await fetch('/api/session', { cache: 'no-store' }).catch(() => {});
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return await res.json();
     } catch (e) {

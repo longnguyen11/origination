@@ -87,7 +87,7 @@ test('manual entry with no last name can be reviewed and submitted', async ({ pa
   await tap(page.getByRole('button', { name: 'Submit application' }));
   await expect(page.getByRole('heading', { name: 'Application received' })).toBeVisible();
   await expect(page.getByTestId('reference')).toHaveText(/^NYM-[0-9A-F]{8}$/);
-  await expect(page.locator('#doneNote')).toContainText('This is a local demo. No email is sent');
+  await expect(page.locator('#doneNote')).toContainText('This is a demo. No email is sent');
   await expect(page.locator('#done')).not.toContainText('will email');
   expect(await count(request)).toBe(1);
   const apps = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
@@ -249,6 +249,7 @@ test('failed save for a new customer: error, nothing saved, retry works', async 
 });
 
 test('server rejects invalid new applications and serves mock outcomes', async ({ request }) => {
+  await request.get('/api/session'); // the API client takes its session cookie first, as the page does
   const bad = await request.post('/api/new-applications', { data: { amount: 5000, termMonths: 24, applicant: { firstName: '' } } });
   expect(bad.status()).toBe(400);
   expect(Object.keys((await bad.json()).errors)).toEqual(expect.arrayContaining(['firstName', 'email', 'phone']));

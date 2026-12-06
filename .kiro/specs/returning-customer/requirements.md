@@ -21,7 +21,7 @@ A signed-in returning customer applies for a personal loan using information alr
 
 ### R4. Confirmation
 1. After submit, the customer SHALL see a reference number (`NYM-` plus 8 hex characters), amount, term, APR, monthly payment, submit time and status "Received (demo)".
-2. The confirmation text SHALL say what the local demo does: no email is sent, nobody reviews the application, nothing leaves this computer, and a refresh shows the same confirmation.
+2. The confirmation text SHALL say what the demo does, and stay true when it is hosted: no email is sent, nobody reviews the application, it is saved only in this demo for this browser, and a refresh shows the same confirmation. It SHALL NOT claim that nothing leaves the computer.
 3. A refresh or a later visit SHALL show the confirmation from server state.
 
 ### R5. Duplicate prevention
@@ -29,7 +29,8 @@ A signed-in returning customer applies for a personal loan using information alr
 2. A retry of the same request (for example after a lost response) SHALL return the original application.
 3. After a submit, revisiting the page SHALL NOT offer the form again, even with cleared browser storage.
 4. The server SHALL enforce this with an idempotency key plus one application per customer and offer. A request with a different key SHALL return the original and `duplicate: true`.
-5. Five parallel requests SHALL create one application.
+5. Five parallel requests from one browser session SHALL create one application.
+6. Duplicate protection SHALL be per browser session, not global: another visitor's application SHALL NOT block or appear for this visitor (see `hosted-demo` H2 and H3). Items 1 to 5 hold within one session.
 
 ### R6. Responsive and usable
 1. The full flow SHALL work on mobile (Pixel 7 profile, touch) and desktop (1280px).
