@@ -1,8 +1,16 @@
 # Nymbus take-home: personal loan origination demo
 
-A small local web app that looks like a signed-in bank. It opens on an **account home** (`/`) with the shared $7,000 balance and three quick actions. Behind them are three flows: a **returning customer** who applies in two taps, a **new customer** who types or imports their details, and **Safe to Buy**, a savings calculator that helps someone decide how much to spend today.
+A small web app that looks like a signed-in bank. It opens on an **account home** (`/`) with the shared $7,000 balance and three quick actions. Behind them are three flows: a **returning customer** who applies in two taps, a **new customer** who types or imports their details, and **Safe to Buy**, a savings calculator that helps someone decide how much to spend today.
 
-Everything runs on your machine. No account, key or network call is needed for the default path.
+**Live demo:** [origination-8jwb.onrender.com](https://origination-8jwb.onrender.com/). It is public, so use fictional details.
+
+## Reviewer walkthrough (live demo)
+- **Two-tap demo:** open the estimate, tap **Review application**, then **Submit application**. No typing.
+- **Personal Loan:** tap **Continue** to open the form, then **... -> Use demo bank**. See how the app flags the stale address and asks for the missing phone. **Import with Plaid** opens Plaid Sandbox on the live site (test login `user_good` / `pass_good`).
+  - The form intentionally focuses First name as soon as it opens so people can use their browser's saved details if autofill is available.
+- **Safe to Buy:** set the purchase to $3,000 to see the card interest and the dip in savings. Lower it to $2,000 and the two lines match.
+
+You can also run it on your machine. The local default path needs no account, key or `.env`.
 
 ## Who it is for
 - A **returning customer** who is already signed in and has saved info. They want the loan without filling in a form.
@@ -45,7 +53,7 @@ Loan forms lose people by asking for things the bank already knows. Imported dat
 - Address verification for imported addresses, instead of asking the customer to confirm.
 - Let Safe to Buy use the real account balance, goal and purchases, and let the card APR and growth rate be edited.
 - Run the browser tests against Firefox and WebKit and real phones, test a real mobile keyboard, and add an accessibility audit.
-- Continuous integration, and a hosted preview.
+- Continuous integration.
 
 ## Prerequisites
 - **Node.js 22 or newer** (`engines` in `package.json`). Developed and tested on Node 24 only. The unit-test script uses a glob pattern, which needs Node 21 or newer. No other runtime dependencies.
@@ -83,7 +91,7 @@ npm test
 ```
 - `npm run test:unit`: 65 tests with the built-in Node test runner, each limited to 30 seconds.
 - `npm run test:e2e`: 156 browser tests, 78 on a desktop profile (1280px) and 78 on a mobile profile (Pixel 7, touch). Playwright starts its own server on port 3100 with Plaid keys blanked, so your local `.env` cannot change the results. The session tests open a second browser to act as another visitor.
-- These counts are from the hosted-demo change. Earlier counts are in `HANDOFF.md`.
+- These counts are from the latest full run (2026-12-06, the code in commit `ae7f40e`). Earlier counts are in `HANDOFF.md`.
 
 ## Host it on Render (public demo)
 Create a **Web Service** from this repository.
@@ -99,7 +107,7 @@ Create a **Web Service** from this repository.
 | Environment: `NODE_VERSION` | `22` or newer |
 | Environment: `SESSION_SECRET` | optional. A long random value keeps visitors' sessions across restarts |
 | Environment: `PORT` | leave unset. Render sets it |
-| Plaid variables | leave unset. The hosted demo works without them: manual entry and the mock bank need no keys, and the Plaid choice tells the customer it is not available right now |
+| Plaid variables | optional. The live demo has Sandbox keys set (`PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV=sandbox`) in Render's environment, never in the repo. Without them the demo still works: manual entry and the demo bank need no keys, and the Plaid choice tells the customer it is not available right now |
 
 Notes:
 - **Use fictional details in the hosted demo.** It is public. Do not type a real name, email, phone number, address or income. The mock bank fills made-up data for you.
@@ -126,7 +134,7 @@ Notes:
 3. **Success**: empty fields fill (your typed name stays). The address is old (March 2019), flagged, and needs the "I have checked this address" box. The phone is empty and required. Correct the address, add a phone, review, submit.
 
 **4. Plaid Sandbox (optional)**
-The **Import with Plaid (Sandbox)** button is always there. With no keys it tells the customer Plaid is not available in this demo right now (no setup details on the page) and keeps your draft. To try it for real, see `docs/plaid-setup.md` (copy `.env.example` to `.env`, add Sandbox keys, `npm start`, log in with `user_good` / `pass_good`). Check the keys with `npm run plaid:live` (real API) and `npm run plaid:link` (real Link window, ends at the filled form, never submits). Both print yes/no lines only.
+The small **Import with Plaid** button is always there. On the live demo it opens Plaid Sandbox. Locally with no keys it tells the customer Plaid is not available in this demo right now (no setup details on the page) and keeps your draft. To try it for real, see `docs/plaid-setup.md` (copy `.env.example` to `.env`, add Sandbox keys, `npm start`, log in with `user_good` / `pass_good`). Check the keys with `npm run plaid:live` (real API) and `npm run plaid:link` (real Link window, ends at the filled form, never submits). Both print yes/no lines only.
 
 **5. Safe to Buy** (http://127.0.0.1:3000/safe-to-buy, or the Safe to Buy card on the home page)
 1. Balance $7,000, goal $5,000 (editable), spending room $2,000.

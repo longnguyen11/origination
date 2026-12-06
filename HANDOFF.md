@@ -2,7 +2,17 @@
 
 Status: published. The first commit is on `main` at https://github.com/longnguyen11/origination. Until then the project was local only. The commit hash is not written here, because a commit cannot contain its own hash. Run `git log -1` or look at the repository. The reflection and final disclosure are left for the author.
 
-Later local change, not yet committed: an account home at `/`, the returning estimate moved to `/returning`, and a shared look for the loan and Safe to Buy pages. Latest local run (after the shared sidebar on every page and the details form that opens directly, with a small Import with Plaid button and a Use demo bank menu item): build ok, 65 of 65 unit tests, 156 of 156 browser tests (78 desktop, 78 mobile). The history below describes earlier runs and earlier counts, and the `/` and nav bar references in it are from before this change. See `.kiro/specs/account-home/tasks.md`. Both live Plaid checks were rerun after this latest change with the existing local `.env`: `npm run plaid:live` exit 0 (3 of 3 steps ok) and `npm run plaid:link` exit 0 (21 of 21 checks, stopped at the filled form, nothing submitted). Output had no keys, tokens or imported values. Still not covered: other Sandbox logins, OAuth banks, Firefox, WebKit, a real phone.
+Latest change: pushed to `main` as commit `ae7f40e` (`ae7f40efcb94e253cbc4da18320dcf3c5065f850`) and deployed on Render at https://origination-8jwb.onrender.com/. It adds an account home at `/`, the returning estimate at `/returning`, the same sidebar on every page, and a details form that opens directly, with a small Import with Plaid button and a Use demo bank menu item. Remote `main` was checked to match the local commit. The history below describes earlier runs and earlier counts, and the `/` and nav bar references in it are from before this change. See `.kiro/specs/account-home/tasks.md`.
+
+- **Local full run, before the commit:** build ok (19 files), 65 of 65 unit tests, 156 of 156 browser tests (78 desktop, 78 mobile).
+- **Local Sandbox, full import (existing local `.env`):** `npm run plaid:live` exit 0 (3 of 3 steps ok). `npm run plaid:link` exit 0, 21 of 21 checks: the real Link window logged in with the public Sandbox test login, closed, and returned to the form with all 8 fields filled. It stopped there and submitted nothing. Output had no keys, tokens or imported values.
+- **Hosted demo, `ae7f40e`:** the served `shell.js`, `home.js`, `home.html`, `new.html`, `new.js` and `styles.css` match the commit. A browser check passed for:
+  - the account home and the same desktop sidebar on all four pages, with the current section highlighted;
+  - the details form opening with First name focused, on desktop and phone;
+  - the demo bank, with no credentials: cancel, failure and success.
+- **Hosted Plaid:** at the first hosted check Plaid was off. Later the hosted status showed it on, and clicking **Import with Plaid** opened the real Link window. The hosted check stopped there. It did not log in or import, so the full Sandbox import is verified locally only.
+- **No applications** were submitted on the hosted demo.
+- **Still not covered:** other Sandbox logins, OAuth banks, Firefox, WebKit, a real phone.
 
 ## What changed in the handoff pass
 Found by looking at the screens and checking the copy against what the demo does:
@@ -96,7 +106,7 @@ Source: the prompts and replies captured in this session, in order. The capture 
 Omissions and redactions:
 - `[...]` in the middle of a quote, and a leading `...` at the start of one, mark text that was left out to keep the excerpt short. It is trimmed, not redacted.
 - Redactions: none were needed inside the quoted text. Local paths, folder names, the session key and the hook metadata in the capture were left out entirely and are not shown.
-- The kept words are exactly as captured. Nothing was reworded.
+- The kept words are exactly as captured. Nothing was reworded. Markdown bold markers and list bullets from the replies are dropped, and the words are kept.
 - Turn numbers count the prompts in the capture (turn 1 was a readiness check and is skipped).
 
 ### Turn 2: returning customer (decision: server enforces one application)
@@ -154,3 +164,15 @@ Reply:
 
 ### Turn 8: this handoff
 The prompt asked to check that Safe to Buy "describes a low point exactly at the goal accurately". This turn's reply is not in the capture yet. The result is in the table at the top of this note.
+
+### Turn 15: shared sidebar and the new-customer form (a later iteration)
+Feedback (prompt):
+> "keep the same desktop sidebar on every page. right now it’s on Account, then it disappears when you open Personal Loan or Safe to Buy and the whole layout shifts." [...] "remove the three big buttons. focus First name as soon as the form opens"
+
+What changed (reply):
+> "Its size, place and the content edge match on all four. The current section is highlighted and stays put through the estimate, details, review and confirmation steps." [...] "...every field shows as soon as it opens, and First name is focused. The three big buttons are gone."
+
+What was verified (reply):
+> "the sidebar is the same on every page and doesn't move between steps;" [...] "the form shows all fields with First name focused and in view, on mobile too;" [...] "...exit 0, 21 of 21 checks. It returned to the filled form and did not submit."
+
+Note: the last quote is the `npm run plaid:link` result. This change was later pushed to `main` and checked on the live demo.
